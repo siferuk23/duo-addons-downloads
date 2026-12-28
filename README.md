@@ -2,9 +2,9 @@
 
 [**Download the latest tester pack (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-Tester-Pack.zip)
 
-**R6 · Beta · English client**
+**R7 · Beta · English client**
 
-One download contains all five addons, a player guide and the R6 quick start. Bookmark this page for updates.
+One download contains all five addons, a player guide and the R7 quick start. Bookmark this page for updates.
 
 ## Install or update
 
@@ -27,10 +27,10 @@ Use the **tester pack** link above. GitHub’s green Code button downloads the e
 
 Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history. The Supplies tab works independently.
 
-## Testing R6
+## Testing R7
 
-Read **Duo-Tester-Update-r5.txt** first. It supersedes older controls in the PDF. Check prices, spell names and gear restrictions in game. Recommendations and timers marked with a tilde are estimates. The build needs live testing.
+Read **Duo-Tester-Update-r7.txt** first. It supersedes older controls in the PDF. R7 prioritises the cheapest equal-scoring listings and repairs cached supply names and icons on Refresh. Check prices, spell names and gear restrictions in game. Recommendations and timers marked with a tilde are estimates. The build needs live testing.
 
-When reporting a bug, include R6, class, level, the item or spell name and steps to reproduce. Crop private chat from screenshots.
+When reporting a bug, include R7, class, level, the item or spell name and steps to reproduce. Crop private chat from screenshots.
 
 This is an independent addon project. The download includes readable Lua files. No installer is needed.
