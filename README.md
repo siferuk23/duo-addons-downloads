@@ -2,9 +2,9 @@
 
 [**Download the latest tester pack (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-Tester-Pack.zip)
 
-**R9 · Beta · English client**
+**R10 · Beta · English client**
 
-One download contains all five addons, a player guide and the R9 quick start. Bookmark this page for updates.
+One download contains all five addons, a player guide and the R10 quick start. Bookmark this page for updates.
 
 ## Install or update
 
@@ -27,10 +27,10 @@ Use the **tester pack** link above. GitHub’s green Code button downloads the e
 
 Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history. The Supplies tab works independently.
 
-## Testing R9
+## Testing R10
 
-Read **Duo-Tester-Update-r9.txt** first. It supersedes older controls in the PDF. Out of combat, hold Alt and click either Rogue hand to pick another poison, even on a coated weapon. On a Warlock, use `/duosupply stones` to check stone reminders. If you trained both spells, `/duosupply stones on` re-enables reminders and allows a fallback for undetected ranks. Sap now needs live confirmation. Please test these changes in game.
+Read **Duo-Tester-Update-r10.txt** first. It supersedes older controls in the PDF. The cooldown bar is on by default. Check it with `/duobuff cooldowns` and use `/duobuff timers` to choose which entries appear. Try using a Soulstone on yourself or a teammate. Gold ~ timers are estimates. DuoDots now shows a teal target, gold mouseover and violet focus. Use `/duodots style classic` to switch back.
 
-When reporting a bug, include R9, class, level, the item or spell name and steps to reproduce. Crop private chat from screenshots.
+When reporting a bug, include R10, class, level, the item or spell name and steps to reproduce. Crop private chat from screenshots.
 
 This is an independent addon project. The download includes readable Lua files. No installer is needed.
