@@ -2,9 +2,9 @@
 
 [**Download the latest tester pack (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-Tester-Pack.zip)
 
-**R8 · Beta · English client**
+**R9 · Beta · English client**
 
-One download contains all five addons, a player guide and the R8 quick start. Bookmark this page for updates.
+One download contains all five addons, a player guide and the R9 quick start. Bookmark this page for updates.
 
 ## Install or update
 
@@ -27,10 +27,10 @@ Use the **tester pack** link above. GitHub’s green Code button downloads the e
 
 Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history. The Supplies tab works independently.
 
-## Testing R8
+## Testing R9
 
-Read **Duo-Tester-Update-r8.txt** first. It supersedes older controls in the PDF. R8 opens the HUD for all classes, adds a Warlock demon picker and improves Soulstone reminders. Try Alt-clicking Pet out of combat and use /duodots hover off to hide the gold marker. Check prices, spell names and gear restrictions in game. Recommendations and timers marked with a tilde are estimates. The build needs live testing.
+Read **Duo-Tester-Update-r9.txt** first. It supersedes older controls in the PDF. Out of combat, hold Alt and click either Rogue hand to pick another poison, even on a coated weapon. On a Warlock, use `/duosupply stones` to check stone reminders. If you trained both spells, `/duosupply stones on` re-enables reminders and allows a fallback for undetected ranks. Sap now needs live confirmation. Please test these changes in game.
 
-When reporting a bug, include R8, class, level, the item or spell name and steps to reproduce. Crop private chat from screenshots.
+When reporting a bug, include R9, class, level, the item or spell name and steps to reproduce. Crop private chat from screenshots.
 
 This is an independent addon project. The download includes readable Lua files. No installer is needed.
