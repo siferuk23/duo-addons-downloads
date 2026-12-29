@@ -2,9 +2,9 @@
 
 [**Download the latest tester pack (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-Tester-Pack.zip)
 
-**R10 · Beta · English client**
+**R11 · Beta · English client**
 
-One download contains all five addons, a player guide and the R10 quick start. Bookmark this page for updates.
+One download contains all five addons, a player guide and the R11 quick start. Bookmark this page for updates.
 
 ## Install or update
 
@@ -27,10 +27,10 @@ Use the **tester pack** link above. GitHub’s green Code button downloads the e
 
 Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history. The Supplies tab works independently.
 
-## Testing R10
+## Testing R11
 
-Read **Duo-Tester-Update-r10.txt** first. It supersedes older controls in the PDF. The cooldown bar is on by default. Check it with `/duobuff cooldowns` and use `/duobuff timers` to choose which entries appear. Try using a Soulstone on yourself or a teammate. Gold ~ timers are estimates. DuoDots now shows a teal target, gold mouseover and violet focus. Use `/duodots style classic` to switch back.
+Read **Duo-Tester-Update-r11.txt** first. It supersedes older controls in the PDF. Try a missed attack and a successful one. Check Damage, Control and Debuffs under `/duobuff timers`. Use `/duodots move` to drag individual sections. Look for missing buffs on nearby party cards outside combat. Hold Alt and click the top quick buff once for each action. In `/duosupply`, try Learn from use with a stat scroll. See the quick start for limits and manual controls.
 
-When reporting a bug, include R10, class, level, the item or spell name and steps to reproduce. Crop private chat from screenshots.
+When reporting a bug, include R11, class, level, the item or spell name and steps to reproduce. Crop private chat from screenshots.
 
 This is an independent addon project. The download includes readable Lua files. No installer is needed.
