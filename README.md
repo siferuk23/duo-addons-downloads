@@ -1,20 +1,21 @@
 # Duo Addons for WoW Forever
 
-[**Download R26 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R26-beta1-forever.zip)
+[**Download R27 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R27-beta1-forever.zip)
 
-**R26 · Beta 1 · English client**
+**R27 · Beta 1 · English client**
 
 One versioned download contains all five addons and the quick-start guide. Bookmark this page for future versioned downloads.
 
-## What's new in R26
+## What's new in R27
 
-- **Duo HUD 7.5.1-beta1**: no combat-entry action grid. Only relevant contextual prompts appear.
-- A large central CC-break icon (60px) appears only when a suitable ready break is confirmed, e.g. Will of the Forsaken for Fear. The smaller health (50% default), mana (25%) and dispel alerts appear below the party HUD instead of over the character.
-- The clickable actions are available outside combat. During combat these prompts are visual alerts: use your action bar or keybind. The secure buttons are hidden by the combat state driver, so no invisible click targets block the screen. There is no automatic casting.
-- Move the two alerts separately with `/duohud unlock`, save with `/duohud lock`; `/duohud reactive reset` restores the two defaults. The old default centre grid is migrated automatically; custom positions remain.
-- If updating from R25, replace **DuoHUD only**. The other four addons and all existing artwork are byte-for-byte unchanged.
+- **Duo HUD 7.5.2-beta1**: secure combat emergency dock. Hold **Ctrl+Shift** and left-click the desired icon below the party UI; releasing the modifier hides all dock click targets. `/duohud reactive clicks always` keeps the dock visible throughout combat for direct clicks; `clicks hold` restores the default; `clicks off` disables combat clicking. Contextual popups remain visual because WoW does not allow moving/rebinding protected buttons based on arbitrary combat health or CC.
+- Separate low-health prompts for each confirmed ready healing potion, Healthstone, genuine self-healing equipped trinket, supported instant-use bag consumable and learned emergency heal. Up to four side cues, with additional options in the dock. Independently query actual cooldowns; the game can share cooldowns and does not guarantee that two items can be used back-to-back.
+- Transformative Cocoon is separately marked **ABSORB / SELF-STUN** (five-second self-stun), never a heal. Direct-use tooltip discovery can include new health consumable variants when readable.
+- Improved player loss-of-control and cooldown checks. When the actual type or readiness is restricted, show a generic check-your-break-options cue rather than claiming a specific spell is ready. The large central CC cue remains visual; fixed buttons live in the dock.
+- Move all three areas with `/duohud unlock`; `/duohud lock` saves and `/duohud reactive reset` restores the three defaults. Saved positions, artwork and all other addons are retained.
+- From R26, replace **DuoHUD only**. The four other addon folders and existing artwork are byte-for-byte unchanged.
 
-Previous version: [R25 beta 1](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R25-beta1-forever.zip).
+Previous version: [R26 beta 1](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R26-beta1-forever.zip).
 
 ## Retained from R25
 
@@ -51,11 +52,11 @@ Previous version: [R22 beta 1](https://github.com/siferuk23/duo-addons-downloads
 ## Install or update
 
 1. Close WoW and download the versioned ZIP linked above.
-2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. If already on R25, you only need to replace DuoHUD.
-3. If migrating from DruidBuffCheck, follow START-HERE-R26.txt for the optional settings importer. Otherwise skip Upgrade-only.
+2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. If already on R26, you only need to replace DuoHUD.
+3. If migrating from DruidBuffCheck, follow START-HERE-R27.txt for the optional settings importer. Otherwise skip Upgrade-only.
 4. Check each folder has its matching .toc directly inside, e.g. `Interface/AddOns/DuoHUD/DuoHUD.toc`. Start WoW and enable your addons.
 
-Use the **R26 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
+Use the **R27 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
 
 ## Quick start
 
@@ -69,7 +70,7 @@ Use the **R26 download** above, not GitHub's green Code button. The old generic 
 
 Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history.
 
-## Testing R26
+## Testing R27
 
 - Join a group of five: all four teammate cards should appear. Outside combat, nearby visible unbuffed recipients with readable data show a compact MotW/GotW or other appropriate learned buff badge. Use the modifier shown in the missing badge tooltip while targeting an enemy; the macro explicitly casts on the named teammate. If Alt is assigned to Self Cast, DuoHUD automatically selects a free modifier. Hover for the full spell name. Check CC and removable curse/poison/magic/disease warnings in combat.
 - `/duohud party` controls the cards; `/duohud clicks` includes missing-buff warnings and the Show all option.
@@ -78,13 +79,13 @@ Install **Forever Leveling BiS** separately for gear scoring and talent guidance
 - `/duohud resources` (page 2) selects faction crest and art. `/duohud bladelayout` restores stock blade / party geometry without resetting other settings.
 - `/duohud unlock` displays the real tracker and visible shield/resource drag tabs; `/duohud lock` saves and locks all. `/duohud shields reset` resets the shield position without affecting its size or other displays.
 - Apply a personal DoT, switch targets and check bright numeric countdowns and thin duration strips; `/duodots debug` reports native strip availability. `/duodots prediction on|off` controls the advisory kill label.
-- Enter combat at full health/mana without CC or dispellable auras: no reactive icons should be visible. Drop below the health threshold, run low on mana, receive a matching CC effect, or have a teammate receive an actionable dispel; check only relevant prompts appear and vanish after the condition clears. `/duohud reactive` reports diagnostics; `/duohud reactive health 50` sets the threshold. Use the action bar/keybind in combat, and click applicable alerts outside combat. `/duohud reactive reset` restores both alert positions.
+- Enter normal combat at full health/mana without CC or dispellable auras: no emergency icons should appear in default Hold mode. Drop below 50%, hold Ctrl+Shift, and click the highlighted potion, Healthstone or trinket in the dock. Release the modifier and check click targets disappear. Test a suitable CC break and party dispel; verify the explicit intended target. `/duohud reactive` reports checked items and CC visibility. Try `/duohud reactive clicks always` outside combat if direct clicks are preferred.
 - `/duohud segments on|off` toggles the segmented blade art without changing shape, saved positions or size.
 - Interrupt a meal before Well Fed is applied; the reminder should remain if suitable food is available. Hover over cooldown bubbles or use `/duohud cooldowns` to identify them.
 - Check the circular cooldown shading and normal self-cast behaviour; DuoHUD never changes global self-cast options.
 
-Lua syntax, 132 simulated regression checks (including explicit secure macro targeting, class-aware dispels, native party containers, CC filters, and secret-field handling), party artwork, exact Alliance engraving deciles, shared test/move/live anchors, distinct drag controls, shield-only reset, package integrity and byte-for-byte unchanged other four addons passed. Actual macro targeting, combat visual rendering, native thin timer strips, private-health curves, and live aura access still require in-game testing. The kill estimate is deliberately unavailable when required public evidence is missing.
+Lua syntax, 135 simulated regression checks (including explicit secure macro targeting, class-aware dispels, native party containers, CC filters, and secret-field handling), party artwork, exact Alliance engraving deciles, shared test/move/live anchors, distinct drag controls, shield-only reset, package integrity and byte-for-byte unchanged other four addons passed. Actual macro targeting, combat visual rendering, native thin timer strips, private-health curves, and live aura access still require in-game testing. The kill estimate is deliberately unavailable when required public evidence is missing.
 
-When reporting a bug, include **R26**, class, level, spell or item name and `/duohud debug` output as applicable. Crop private chat from screenshots.
+When reporting a bug, include **R27**, class, level, spell or item name and `/duohud debug` output as applicable. Crop private chat from screenshots.
 
 This is an independent addon project. The download includes readable Lua files and no installer.
