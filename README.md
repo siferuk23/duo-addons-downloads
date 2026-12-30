@@ -1,12 +1,23 @@
 # Duo Addons for WoW Forever
 
-[**Download R27 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R27-beta1-forever.zip)
+[**Download R28 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R28-beta1-forever.zip)
 
-**R27 · Beta 1 · English client**
+**R28 · Beta 1 · English client**
 
 One versioned download contains all five addons and the quick-start guide. Bookmark this page for future versioned downloads.
 
-## What's new in R27
+## What's new in R28
+
+- **Duo HUD 7.5.3-beta1**: a shared all-class dispel-over-time coverage check suppresses repeat prompts on the actual recipient of Abolish Poison, Abolish Disease, or the exact Restorative Potion aura. Includes the item version of Abolish Poison.
+- Suppresses only the covered type, whether the effect came from your character or another player. Uncovered debuffs and genuine CC still show. If the effect expires or is removed and the debuff remains, the warning returns automatically.
+- Native party icons use separately controlled type-specific visibility wrappers rather than altering protected aura groups or unit/layout bindings during combat. Secret or inaccessible helpful auras do not count as confirmed coverage. Shaman cleansing totems are range-based pulses rather than confirmed persistent recipient buffs; simply dropping one does not suppress all party warnings.
+- **Full-card party CC warning:** pulsing red overlay spanning the affected player's card, with actual effect name and live remaining time. Class-independent aura and LossOfControl evidence covers player and NPC CC across all nine classes; the regular health card returns automatically. Native icon fallback and honest unknown times when combat data is private.
+- **Dispel cooldowns:** both the party status and contextual emergency cue remain visible for an uncovered actionable debuff during a confirmed cooldown. A dimmed cue shows CD seconds, or CD — for a private active timer; the secure dock shows the same countdown. No protected actions are altered in combat.
+- From R27, replace **DuoHUD only**. All four other addons, artwork and saved settings remain unchanged.
+
+Previous version: [R27 beta 1](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R27-beta1-forever.zip).
+
+## Retained from R27
 
 - **Duo HUD 7.5.2-beta1**: secure combat emergency dock. Hold **Ctrl+Shift** and left-click the desired icon below the party UI; releasing the modifier hides all dock click targets. `/duohud reactive clicks always` keeps the dock visible throughout combat for direct clicks; `clicks hold` restores the default; `clicks off` disables combat clicking. Contextual popups remain visual because WoW does not allow moving/rebinding protected buttons based on arbitrary combat health or CC.
 - Separate low-health prompts for each confirmed ready healing potion, Healthstone, genuine self-healing equipped trinket, supported instant-use bag consumable and learned emergency heal. Up to four side cues, with additional options in the dock. Independently query actual cooldowns; the game can share cooldowns and does not guarantee that two items can be used back-to-back.
@@ -52,11 +63,11 @@ Previous version: [R22 beta 1](https://github.com/siferuk23/duo-addons-downloads
 ## Install or update
 
 1. Close WoW and download the versioned ZIP linked above.
-2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. If already on R26, you only need to replace DuoHUD.
-3. If migrating from DruidBuffCheck, follow START-HERE-R27.txt for the optional settings importer. Otherwise skip Upgrade-only.
+2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. If already on R27, you only need to replace DuoHUD.
+3. If migrating from DruidBuffCheck, follow START-HERE-R28.txt for the optional settings importer. Otherwise skip Upgrade-only.
 4. Check each folder has its matching .toc directly inside, e.g. `Interface/AddOns/DuoHUD/DuoHUD.toc`. Start WoW and enable your addons.
 
-Use the **R27 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
+Use the **R28 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
 
 ## Quick start
 
@@ -70,7 +81,9 @@ Use the **R27 download** above, not GitHub's green Code button. The old generic 
 
 Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history.
 
-## Testing R27
+## Testing R28
+
+- Poison two party members; apply Abolish Poison to only one. Only that recipient's poison reminder/native poison icon should disappear. Any simultaneous curse or CC must remain; after expiration, a still-present poison warns again. Repeat with Abolish Disease and Restorative Potion. Check cooldown suppresses action cues but not uncovered party status. In restricted combat, an unreadable cleansing aura cannot be guessed.
 
 - Join a group of five: all four teammate cards should appear. Outside combat, nearby visible unbuffed recipients with readable data show a compact MotW/GotW or other appropriate learned buff badge. Use the modifier shown in the missing badge tooltip while targeting an enemy; the macro explicitly casts on the named teammate. If Alt is assigned to Self Cast, DuoHUD automatically selects a free modifier. Hover for the full spell name. Check CC and removable curse/poison/magic/disease warnings in combat.
 - `/duohud party` controls the cards; `/duohud clicks` includes missing-buff warnings and the Show all option.
@@ -84,8 +97,8 @@ Install **Forever Leveling BiS** separately for gear scoring and talent guidance
 - Interrupt a meal before Well Fed is applied; the reminder should remain if suitable food is available. Hover over cooldown bubbles or use `/duohud cooldowns` to identify them.
 - Check the circular cooldown shading and normal self-cast behaviour; DuoHUD never changes global self-cast options.
 
-Lua syntax, 135 simulated regression checks (including explicit secure macro targeting, class-aware dispels, native party containers, CC filters, and secret-field handling), party artwork, exact Alliance engraving deciles, shared test/move/live anchors, distinct drag controls, shield-only reset, package integrity and byte-for-byte unchanged other four addons passed. Actual macro targeting, combat visual rendering, native thin timer strips, private-health curves, and live aura access still require in-game testing. The kill estimate is deliberately unavailable when required public evidence is missing.
+Lua syntax, 147 simulated regression checks (including explicit secure macro targeting, class-aware dispels, native party containers, CC filters, and secret-field handling), party artwork, exact Alliance engraving deciles, shared test/move/live anchors, distinct drag controls, shield-only reset, package integrity and byte-for-byte unchanged other four addons passed. Actual macro targeting, combat visual rendering, native thin timer strips, private-health curves, and live aura access still require in-game testing. The kill estimate is deliberately unavailable when required public evidence is missing.
 
-When reporting a bug, include **R27**, class, level, spell or item name and `/duohud debug` output as applicable. Crop private chat from screenshots.
+When reporting a bug, include **R28**, class, level, spell or item name and `/duohud debug` output as applicable. Crop private chat from screenshots.
 
 This is an independent addon project. The download includes readable Lua files and no installer.
