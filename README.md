@@ -1,12 +1,21 @@
 # Duo Addons for WoW Forever
 
-[**Download R31 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R31-beta1-forever.zip)
+[**Download R32 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R32-beta1-forever.zip)
 
-**R31 · Beta 1 · English client**
+**R32 · Beta 1 · English client**
 
 One versioned download contains all five addons and the quick-start guide. Bookmark this page for future versioned downloads.
 
-## What's new in R31
+## What's new in R32
+
+- **Duo HUD 7.6.2-beta1** draws a dark pending cost band from the current resource level during a cast. A thin light line marks the expected remaining level when the cost is readable. Actual resource numbers stay live.
+- Incoming heals from you and other players extend the green blade and party bars in mint. WoW must provide a prediction. Native bars can display restricted amounts without reading the numbers in Lua.
+- Use `/duohud test` to preview and repeat to leave. Try casting and interrupting Fireball. Use `/duohud forecast` after a cast to inspect the last preview status.
+- [Preview tests and results](tests/R32) exercise the drawing code with simulated frames, including interruptions, free casts and overheals. In-game rendering still needs confirmation.
+
+[Previous R31 beta 1](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R31-beta1-forever.zip)
+
+## Retained from R31
 
 - **Duo HUD 7.6.1-beta1** filters wand and global recovery timers before adding cooldown circles. Unconfirmed private timers that appear together may be omitted. No settings reset is required.
 - **Duo Supplies 1.6.1-beta1** filters short shared recovery flashes on food and buff icons. Genuine long cooldowns still count down through their last second.
@@ -20,7 +29,7 @@ One versioned download contains all five addons and the quick-start guide. Bookm
 - The former Direct setting migrates to Hold once. Use `/duohud reactive clicks direct` to restore the older strip. Always, Off and saved positions are preserved. Use `/duohud reactive` for a list of prepared actions.
 - Poison, curse, disease and magic reminders work in and out of combat. A readable effect can still trigger an alert when the personal RAID filter returns no matches. Abolish coverage applies to the affected recipient. Look for WAIT or a cooldown when a cure is unavailable.
 - Missing party buffs can appear during combat as reminders. Outside combat, targeted buff clicks need a positive range check and an explicit recipient. A real group buff can also affect the caster. Your self-cast settings stay unchanged.
-- Pending resource spending appears as a dark band. Incoming healing appears in mint on your health blade and on party bars. Restricted values and channel costs are left blank.
+- Pending resource spending appears as a dark band. Incoming healing appears in mint on your health blade and on party bars. Channel costs are left blank.
 - New recovery and escape choices include Cannibalize, Read Ley Line, Rapid Regeneration, Shatter Curse, Will to Survive, mana gems and learned class abilities. Cannibalize still requires a suitable nearby corpse. Blink is the first Mage stun option. See the included guide for conditions and limits.
 - **Duo Auction 4.3.4-beta1** uses available Forever Leveling BiS weights for Mage estimates. Pure healing gives no damage credit and shared power counts once. Run **Tools → Score shared** on the Mage or start a fresh scan to update older results.
 
@@ -29,11 +38,11 @@ One versioned download contains all five addons and the quick-start guide. Bookm
 ## Install or update
 
 1. Close WoW and download the versioned ZIP linked above.
-2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. From R30, replace DuoHUD and DuoSupplies. From R29, also replace DuoAuction.
-3. If migrating from DruidBuffCheck, follow START-HERE-R31.txt for the optional settings importer. Otherwise skip Upgrade-only.
+2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. From R31, replace DuoHUD only. From R30, replace DuoHUD and DuoSupplies. From R29, also replace DuoAuction.
+3. If migrating from DruidBuffCheck, follow START-HERE-R32.txt for the optional settings importer. Otherwise skip Upgrade-only.
 4. Check each folder has its matching .toc directly inside, e.g. `Interface/AddOns/DuoHUD/DuoHUD.toc`. Start WoW and enable your addons.
 
-Use the **R31 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
+Use the **R32 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
 
 ## Quick start
 
