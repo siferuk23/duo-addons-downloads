@@ -1,12 +1,20 @@
 # Duo Addons for WoW Forever
 
-[**Download R30 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R30-beta1-forever.zip)
+[**Download R31 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R31-beta1-forever.zip)
 
-**R30 · Beta 1 · English client**
+**R31 · Beta 1 · English client**
 
 One versioned download contains all five addons and the quick-start guide. Bookmark this page for future versioned downloads.
 
-## What's new in R30
+## What's new in R31
+
+- **Duo HUD 7.6.1-beta1** filters wand and global recovery timers before adding cooldown circles. Unconfirmed private timers that appear together may be omitted. No settings reset is required.
+- **Duo Supplies 1.6.1-beta1** filters short shared recovery flashes on food and buff icons. Genuine long cooldowns still count down through their last second.
+- [Wand tests and regression results](tests/R31) include simulated Mage, Priest and Warlock shots alongside a genuine Fire Blast cooldown. Live client confirmation is still needed.
+
+[Previous R30 beta 1](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R30-beta1-forever.zip)
+
+## Retained from R30
 
 - **Duo HUD 7.6.0-beta1** starts with the emergency buttons hidden. Ready alerts can be clicked outside combat. In combat, use Key Bindings → Duo HUD → **Toggle emergency actions (Hold mode)** and assign a free key. Press it to show or hide the buttons, or hold **Ctrl+Shift**. Left-click a highlighted action. The key controls visibility and never chooses a spell automatically.
 - The former Direct setting migrates to Hold once. Use `/duohud reactive clicks direct` to restore the older strip. Always, Off and saved positions are preserved. Use `/duohud reactive` for a list of prepared actions.
@@ -21,11 +29,11 @@ One versioned download contains all five addons and the quick-start guide. Bookm
 ## Install or update
 
 1. Close WoW and download the versioned ZIP linked above.
-2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. From R29, replace DuoHUD and DuoAuction.
-3. If migrating from DruidBuffCheck, follow START-HERE-R30.txt for the optional settings importer. Otherwise skip Upgrade-only.
+2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. From R30, replace DuoHUD and DuoSupplies. From R29, also replace DuoAuction.
+3. If migrating from DruidBuffCheck, follow START-HERE-R31.txt for the optional settings importer. Otherwise skip Upgrade-only.
 4. Check each folder has its matching .toc directly inside, e.g. `Interface/AddOns/DuoHUD/DuoHUD.toc`. Start WoW and enable your addons.
 
-Use the **R30 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
+Use the **R31 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
 
 ## Quick start
 
@@ -43,7 +51,7 @@ Install **Forever Leveling BiS** separately for gear scoring and talent guidance
 
 All 38 Lua files parsed and the ZIP passed integrity and file comparison checks. [Lua simulations and test results](tests/R30) cover all nine class profiles, emergency visibility, spell conditions, poison coverage, range checks, bar forecasts, migration and Mage scores. These checks cannot verify the live Forever client. Test a key toggle, a party member moving out of range, a lingering poison and an interrupted cast before relying on them in PvP.
 
-Include R30, class, level, spell or item name and relevant `/duohud debug` output in bug reports. Crop private chat from screenshots.
+Include your release number, class, level, spell or item name and relevant `/duohud debug` output in bug reports. Crop private chat from screenshots.
 
 This is an independent addon project. The download includes readable Lua files and no installer.
 

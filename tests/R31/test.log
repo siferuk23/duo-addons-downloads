@@ -1,0 +1,58 @@
+PASS 38 Lua files parsed
+PASS Mage scores, weighted damage, healing, duplicates, schools, worn comparison and Priest preservation
+PASS poison with empty RAID, coverage expiration, secret handling, MotW and range gating, combat=true
+PASS poison with empty RAID, coverage expiration, secret handling, MotW and range gating, combat=false
+PASS power type, cancel, secret values, incoming player and party heals, over-heal cap
+PASS executed key and modifier snippets for 12 actions, exit, no combat rebuild, Off
+PASS stock migration, preserve explicit Off and custom positions, retain selected Hold after migration, new install default
+PASS direct health potion/Healthstone/heal trinket/absorb item have native left-click bindings and no duplicate fake alerts
+PASS stable trinket cue through GCD, real cooldown, transient unusability and ready state without protected mutations
+PASS fixed explicit teammate dispel and self CC-break actions, cooldown on their real button
+PASS Direct, Always, Hold and Off secure visibility, healthy indicators muted and no invisible interactive button in Hold
+PASS	7	simulated native dispatches; actual WoW action execution still requires client test
+PASS HUNTER direct click and non-flickering cooldown
+PASS DRUID direct click and non-flickering cooldown
+PASS ROGUE direct click and non-flickering cooldown
+PASS WARRIOR direct click and non-flickering cooldown
+PASS WARLOCK direct click and non-flickering cooldown
+PASS SHAMAN direct click and non-flickering cooldown
+PASS PALADIN direct click and non-flickering cooldown
+PASS PRIEST direct click and non-flickering cooldown
+PASS MAGE direct click and non-flickering cooldown
+PASS stun vs root, Cannibalize, Evocation, Life Tap safeguard, racial cleanse, OOC cure, WAIT and Hold
+PASS	wand shot 1
+PASS	food 1
+PASS	real Fire Blast during shot 1
+PASS	wand shot 2
+PASS	food 2
+PASS	real Fire Blast during shot 2
+PASS	wand shot 3
+PASS	food 3
+PASS	real Fire Blast during shot 3
+PASS	simultaneous private timers
+PASS	same private timers next frame
+PASS	final fraction of Fire Blast
+PASS	last half-second on long food timer
+PASS	real charge recovery
+PASS	confirmed short spell
+PASS	confirmed private timer
+PASS	shared shot without GCD or Shoot info
+PASS	no wand or false food extras
+PASS	PRIEST auto repeat
+PASS	PRIEST supply overlay
+PASS	PRIEST private shot remains quiet
+PASS	PRIEST resumes genuine timers
+PASS	PRIEST supply recovery
+PASS	WARLOCK auto repeat
+PASS	WARLOCK supply overlay
+PASS	WARLOCK private shot remains quiet
+PASS	WARLOCK resumes genuine timers
+PASS	WARLOCK supply recovery
+PASS	MAGE auto repeat
+PASS	MAGE supply overlay
+PASS	MAGE private shot remains quiet
+PASS	MAGE resumes genuine timers
+PASS	MAGE supply recovery
+PASS XML, TOC references, unchanged artwork, Dots, Auction, Talents and upgrade helper
+PASS 295 archived files 11029343 bytes
+SHA256 5c2b80fe30b209638fc5c1afc6bc2f4bb12e2c795cc10f652831ab9099d5ca62
