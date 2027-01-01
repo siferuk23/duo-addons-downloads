@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>Cat Lab · Duo HUD</title>
+<style>
+*{box-sizing:border-box}body{background:#0c141c;color:#e8eef2;font:16px/1.55 system-ui;margin:0}main{max-width:1110px;margin:4vh auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #294353;padding-bottom:14px}h1{font-size:38px;letter-spacing:-1.5px;line-height:1.1;margin:12px 0}small,th,header{font-size:12px;letter-spacing:1px;font-weight:700;text-transform:uppercase;color:#85e8c6}p,details{color:#afc5d4}code{color:#ffd087}section{padding:18px 22px;background:#142431;border:1px solid #274355;border-radius:14px;margin:17px 0}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:end}label{display:block;font-size:13px;color:#c4d4dd}input,select,button{color:#e5f2f7;background:#0b1720;border:1px solid #42647c;border-radius:7px;padding:10px;width:100%;margin-top:6px;font:inherit}button{background:#80edc6;border:none;color:#0a2825;font-weight:800;cursor:pointer;padding:12px}button:disabled{opacity:.55}strong{color:#99f4d2}summary{cursor:pointer}h2{margin:0;font-size:19px}#summary{color:#ffce81;margin:12px 0 0}#output{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:12px 10px;text-align:right;border-bottom:1px solid #284254}td:first-child,th:first-child{text-align:left}td:nth-child(5){color:#8be9cb}td input{max-width:74px;margin:0;padding:4px 6px}#notes{border-left:3px solid #7eeaca;padding:0 16px;margin:18px 0}#notes p{margin:5px 0}#notes b{color:white}footer{font-size:14px;color:#a8bdc9}a{color:#84e0c8}
+</style>
+<main>
+<header>DUO HUD &nbsp; / &nbsp; CAT LAB <span>Offline · Files stay on this PC</span></header>
+<h1>Cat Lab</h1>
+<p>Compare attacks across many pulls. In WoW type <code>/combatlog</code> before and after a session. Select one or more <code>WoWCombatLog*.txt</code> files from <code>_forever_\Logs</code>. Use logs from the same build and gear.</p>
+<section>
+<form id="form">
+<label>Character name<input id="player" required placeholder="Your character" autocomplete="off"></label>
+<label>Combat logs<input type="file" id="logs" multiple required accept=".txt,.log"></label>
+<label>Energy costs · optional<input type="file" id="costFile" accept=".lua"></label>
+<label>Enemy name includes<input id="enemy" placeholder="Any enemy"></label>
+<label>Opponent<select id="opponent"><option value="Creature-">NPCs</option><option value="Player-">Players</option><option value="">All targets</option></select></label>
+<button id="run">Analyse logs</button>
+</form>
+<p id="summary" role="status">Ready for your first sample.</p>
+</section>
+<details><summary>Use my talent-adjusted energy costs</summary><p>Enter Cat Form out of combat, then /reload. Choose your character’s <code>WTF\Account\…\realm\character\SavedVariables\DuoHUD.lua</code> above. Only the saved cost line is read as text. You can also type your own costs in the table. Check these against your current tooltips. A single snapshot applies to all selected logs.</p></details>
+<section id="results" hidden>
+<form><h2>Ability breakdown</h2><label>Target contact time<select id="duration"><option value="all">All contacts</option><option value="short">Under 12 seconds</option><option value="long">12 seconds or more</option></select></label></form>
+<div id="notes"></div><div id="output"></div>
+<p>Edit the energy column here to test a cost. A dash means the comparison lacks the necessary data.</p>
+</section>
+<footer><strong>How to read your sample</strong>
+<p>Contact runs from your first to last logged Cat attack or swing on one enemy, split after 20 seconds of inactivity. This approximates fight length. Select a similar enemy type and compare separate sessions after changing talents. Melee swings help measure contact time but do not enter ability totals.</p>
+<p>Direct hits and subsequent bleed ticks count towards damage. Attempts come from cast successes and unmatched direct hits or misses. Avoided includes misses, dodges, parries, blocks recorded as misses, resists and immunities. Crit rate counts damage events, including periodic damage. A missing cast record can make bleed results incomplete.</p>
+<p>Damage per energy uses listed cost per attempt. It cannot reconstruct spent combo points, refunds, extra Bite energy, free attacks, positioning, overkill or time spent healing. Compare builders and finishers separately. Suggestions require 15 attempts per option and are comparisons to test, not a fixed rotation.</p>
+</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const roles={'Shred':'builder','Rake':'builder','Claw':'builder','Mangle (Cat)':'builder','Mangle':'builder','Rip':'finisher','Ferocious Bite':'finisher','Ravage':'opener','Pounce':'opener','Swipe (Cat)':'area','Pounce Bleed':'opener','Feral Charge (Cat)':'other','Faerie Fire (Feral)':'other','Tiger\'s Fury':'other'};
+let costs={},buckets,ignored,lines,contacts,valid;
+function reset(){buckets={short:{},long:{},all:{}};ignored=0;lines=0;contacts=new Map();valid=0}
+function empty(){return {casts:0,damage:0,hits:0,miss:0,crits:0,ticks:0}}
+function finish(c){
+ if(!c)return;
+ for(const [n,r] of Object.entries(c.rows)){
+  for(const k of ['all',c.end-c.first<12?'short':'long']){
+   const dest=buckets[k][n]??=empty();
+   for(const field of Object.keys(dest))dest[field]+=r[field];
+  }
+ }
+}
+function flush(){for(const c of contacts.values())finish(c);contacts.clear()}
+function split(s){return (s.match(/(?:"(?:[^"]|"")*"|[^,]*)(?:,|$)/g)||[]).slice(0,-1).map(x=>x.replace(/,$/,'').replace(/^"|"$/g,''))}
+function parse(s,who,enemy,opponent){
+ lines++;
+ if(!s.includes('SPELL_')&&!s.includes('SWING_DAMAGE'))return;
+ const start=s.match(/(\d\d?):(\d\d):(\d\d(?:\.\d+)?)(?:[+-]\d+)?\s+((?:SPELL_(?:PERIODIC_DAMAGE|DAMAGE|MISSED|CAST_SUCCESS)|SWING_DAMAGE),)/);
+ if(!start)return;
+ const f=split(s.slice(start.index+start[0].length-start[4].length).trim());
+ if(!f[1]?.startsWith('Player-')||!f[5]?.startsWith(opponent)||!f[6]?.toLowerCase().includes(enemy))return;
+ if(f[2].toLowerCase()!==who&&f[2].split('-')[0].toLowerCase()!==who)return;
+ const e=f[0],swing=e==='SWING_DAMAGE',tick=e==='SPELL_PERIODIC_DAMAGE',name=f[10]==='Pounce Bleed'?'Pounce':f[10];
+ if(!swing&&!Object.hasOwn(roles,name))return;
+ const t=3600*(+start[1])+60*(+start[2])+(+start[3]),key=f[5];
+ let c=contacts.get(key);
+ if(!c||t-c.end>20||t<c.end-1){
+  finish(c);c={first:t,end:t,rows:{}};contacts.set(key,c);
+ }
+ c.end=t;
+ if(contacts.size>800){for(const [k,v] of contacts)if(t-v.end>20||t<v.end-1){finish(v);contacts.delete(k)}}
+ if(swing)return;
+ let amount=0,crit=false;
+ if(e.endsWith('_DAMAGE')){
+  if(['ST','AOE'].includes(f.at(-1)))f.pop();
+  let p=12;
+  if(f.length>27){
+   for(let i=20;i+5<f.length;i++)if([i,i+1,i+3].every(j=>/^-?\d+\.\d+$/.test(f[j]))){p=i+5;break}
+  }
+  const length=f.length-p;
+  if(length<9||length>11||!/^\d+$/.test(f[p])){ignored++;return}
+  amount=+f[p];crit=f[p+(length===9?6:7)]==='1';
+ }
+ valid++;
+ const r=c.rows[name]??=empty();
+ if(e==='SPELL_CAST_SUCCESS'){
+  if(!(r.unmatched&&t-r.last>=0&&t-r.last<.45))r.casts++;
+  r.last=t;r.unmatched=false;
+ }else{
+  if(!tick){
+   if(r.last==null||t-r.last>.65||r.unmatched){r.casts++;r.unmatched=true}else r.unmatched=false;
+   r.last=t;
+  }
+  if(e==='SPELL_MISSED')r.miss++;
+  else {r.damage+=amount;r.hits++;if(tick)r.ticks++;if(crit)r.crits++}
+ }
+}
+async function readFile(file,who,enemy,opponent){
+ let tail='',size=0;
+ const stream=file.stream().pipeThrough(new TextDecoderStream()).getReader();
+ while(true){
+  const {done,value}=await stream.read();if(done)break;
+  const parts=(tail+value).split(/\r?\n/);tail=parts.pop();
+  for(const s of parts)parse(s,who,enemy,opponent);
+  size+=value.length;
+  if(size>1e6){$('summary').textContent=lines.toLocaleString()+' lines checked…';size=0;await new Promise(r=>setTimeout(r,0))}
+ }
+ if(tail)parse(tail,who,enemy,opponent);flush();
+}
+const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—';
+function display(){
+ const rows=Object.entries(buckets[$('duration').value]).map(([name,r])=>({...r,name,eff:costs[name]&&r.casts?r.damage/(r.casts*costs[name]):null})).sort((a,b)=>b.damage-a.damage);
+ $('notes').replaceChildren();$('output').replaceChildren();
+ function note(t){const p=document.createElement('p');p.textContent=t;$('notes').append(p)}
+ if(!rows.length){note('No matching attacks for this selection.');return}
+ for(const role of ['builder','finisher']){
+  const group=rows.filter(r=>roles[r.name]===role&&r.casts>=15&&r.damage>0&&r.miss<=r.casts);
+  if(group.length<2){note('Collect at least 15 attempts each for two '+role+'s to compare.');continue}
+  if(role==='builder'&&group.every(r=>r.eff)){
+   group.sort((a,b)=>b.eff-a.eff);
+   note(group[0].name+' led builders at '+fmt(group[0].eff)+' damage per listed energy. Test it where positioning allows. Let bleeds tick before reapplying.');
+  }else{
+   group.sort((a,b)=>b.damage/b.casts-a.damage/a.casts);
+   note(group[0].name+' led '+role+'s by damage per attempt. '+(role==='finisher'?'Test at equal combo points and compare short and long contacts.':'Add energy costs to compare efficiency.'));
+  }
+ }
+ const rip=rows.find(x=>x.name==='Rip'),bite=rows.find(x=>x.name==='Ferocious Bite');
+ if(rip?.casts>=15&&rip.ticks>0&&rip.damage>0&&bite?.casts>=15&&bite.damage>0){
+  const ticks=Math.ceil((bite.damage/bite.casts)/(rip.damage/rip.ticks));
+  note('At your observed tick size, Rip needs about '+ticks+(ticks===1?' tick':' ticks')+' to match an average Bite attempt. You got '+fmt(rip.ticks/rip.casts)+' ticks per Rip here. Compare at the same combo points. This excludes energy cost.');
+ }
+ const rake=rows.find(x=>x.name==='Rake');
+ if(rake?.casts>=15&&rake.ticks/rake.casts<2)note('Rake averaged fewer than two bleed ticks. Test direct attacks on brief pulls or wait longer before refreshing it.');
+ const table=document.createElement('table');$('output').append(table);
+ const h=table.insertRow();for(const t of ['Attack','Tries','Damage','Per try','Per energy','Energy','Avoided','Crit','Ticks']){const th=document.createElement('th');th.textContent=t;h.append(th)}
+ for(const r of rows){
+  const tr=table.insertRow();
+  for(const val of [r.name,r.casts||'—',r.damage.toLocaleString(),fmt(r.damage/r.casts),fmt(r.eff),null,r.casts&&r.miss<=r.casts?fmt(100*r.miss/r.casts)+'%':'—',r.hits?fmt(100*r.crits/r.hits)+'%':'—',r.ticks||'—']){
+   const td=tr.insertCell();
+   if(val!=null){td.textContent=val;continue}
+   const box=document.createElement('input');box.type='number';box.min=1;box.max=150;box.value=costs[r.name]||'';box.placeholder='Cost';box.setAttribute('aria-label',r.name+' cost');
+   box.onchange=()=>{costs[r.name]=box.validity.valid?+box.value:0;display()};td.append(box);
+  }
+ }
+}
+$('duration').onchange=display;
+$('form').onsubmit=async e=>{
+ e.preventDefault();reset();costs={};$('results').hidden=true;$('run').disabled=true;
+ try{
+  const input=$('costFile').files[0];
+  if(input){const raw=(await input.text()).match(/FD4\|([^"\r\n]+)/)?.[1]||'';for(const s of raw.split('|')){const [n,v]=s.split('=');if(Object.hasOwn(roles,n)&&+v>0&&+v<=150)costs[n]=+v}}
+  for(const file of $('logs').files)await readFile(file,$('player').value.toLowerCase().trim(),$('enemy').value.toLowerCase().trim(),$('opponent').value);
+  $('summary').textContent=lines.toLocaleString()+' lines · '+valid.toLocaleString()+' matching events · '+ignored+' unsupported damage rows · '+Object.keys(costs).length+' saved costs'+(valid?'':' · Check character name, target, English log format and logging dates.');
+  $('results').hidden=!valid;display();
+ }catch(err){$('summary').textContent='Could not read the selection. '+err.message}
+ finally{$('run').disabled=false}
+};
+</script>
+</html>

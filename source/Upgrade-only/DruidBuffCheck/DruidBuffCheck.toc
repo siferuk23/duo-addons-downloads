@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Duo HUD - Settings Import
+## Version: 6.5.0-beta1
+## Notes: Temporary R12 upgrade helper. Imports previous character settings when Duo HUD has no saved profile.
+## SavedVariablesPerCharacter: DruidBuffCheckDB
+Import.lua

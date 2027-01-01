@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Duo Talents
+## Version: 1.2.1-beta1
+## SavedVariablesPerCharacter: DuoTalentsDB
+## OptionalDeps: ForeverLevelingBiS
+## Notes: See talent point ranges and character levels above each talent. /duotalents
+Route.lua
+Main.lua

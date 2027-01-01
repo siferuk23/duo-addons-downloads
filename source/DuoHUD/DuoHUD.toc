@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: Duo HUD
+## Notes: All-class HUD with resources, party frames, XP, PvP alerts and cooldowns. /duohud
+## Version: 7.6.4-beta1
+## OptionalDeps: DruidBuffCheck, DuoDots, DuoSupplies, DuoTalents
+## SavedVariablesPerCharacter: DuoHUDDB
+Core.lua
+Supplies.lua
+Forecast.lua
+Combat.lua
+Guide.lua
+Cooldowns.lua
+PartyBuffs.lua
+Track.lua
+PartyClicks.lua
+ActionHints.lua
+Reactive.lua
+PartyNative.lua
+Talents.lua
+Options.lua
+Events.lua
