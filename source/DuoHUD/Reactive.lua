@@ -1,4 +1,4 @@
--- Advisory-only emergency alerts. No action buttons or binding changes.
+-- Contextual alerts: exact secure actions only out of combat; visual reminders in combat.
 -- Actual party dispels use the stable secure party cards (PartyClicks.lua).
 local _,A=...
 if not A.active then return end
@@ -657,6 +657,126 @@ end
 local big=row(ccPanel,0,true)
 local rows={row(panel,60,false),row(panel,20,false),row(panel,-20,false),row(panel,-60,false)}
 R.centerAlert=big R.sideAlerts=rows
+-- Keep all protected click surfaces completely separate from the visual
+-- alert frames. Anchoring/sizing/attributes happen ONLY outside lockdown.
+-- A secure state driver hides the holder and each child on entry to combat;
+-- on leaving combat no old alert can be clicked until it is revalidated.
+local clickHost,clickRows
+local function unlocked()
+    return read(InCombatLockdown)==false
+end
+local function clearClick(b)
+    if b:IsShown() then b:Hide() end
+    if b.signature then
+        b:SetAttribute("type1",nil)
+        b:SetAttribute("spell",nil)
+        b:SetAttribute("item",nil)
+        b.signature=nil
+    end
+    b.entry=nil
+end
+function A.hideReactiveClicks()
+    if clickRows and unlocked() then
+        for _,b in ipairs(clickRows) do clearClick(b) end
+    end
+end
+local function setupClicks()
+    if clickHost then return true end
+    if not unlocked() or A.busy() or not RegisterStateDriver then return false end
+    if R.clickSetupAttempted then return false end
+    R.clickSetupAttempted=true
+    local holder=CreateFrame("Frame",nil,UIParent,"SecureHandlerStateTemplate")
+    holder:Hide()
+    holder:SetAllPoints(UIParent)
+    holder:EnableMouse(false)
+    local buttons={}
+    for i=1,5 do
+        local b=CreateFrame("Button",nil,holder,"SecureActionButtonTemplate")
+        b:Hide()
+        b:SetFrameStrata("HIGH")
+        b:SetSize(i==5 and 230 or 224,i==5 and 108 or 36)
+        b:EnableMouse(true)
+        b:RegisterForClicks("LeftButtonDown","LeftButtonUp")
+        b:SetAttribute("useOnKeyDown",false)
+        b:SetAttribute("unit","player")
+        b:SetAttribute("checkselfcast",false)
+        b:SetAttribute("checkfocuscast",false)
+        b:SetAttribute("checkmouseovercast",false)
+        -- Last-moment inventory/cooldown validation. Never write in combat.
+        -- The secure state driver handles combat visibility independently.
+        b:SetScript("PreClick",function(self)
+            if unlocked() and (A.busy() or not self.entry or not R.ready(self.entry)) then clearClick(self) end
+        end)
+        b:SetScript("OnEnter",function(self)
+            if not self.entry or not GameTooltip then return end
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+            GameTooltip:SetText(self.entry.name)
+            GameTooltip:AddLine("Left-click to use (out of combat)",.42,1,.80)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave",function(self)
+            if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        end)
+        b:SetScript("OnHide",function(self)
+            if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        end)
+        holder:SetFrameRef("alert"..i,b)
+        buttons[i]=b
+    end
+    holder:SetAttribute("_onstate-duoreactive",[[
+        -- Both transitions hide every child; a stale action never reappears.
+        for i=1,5 do
+            local button=self:GetFrameRef("alert"..i)
+            if button then button:Hide() end
+        end
+        if newstate=="fight" then self:Hide() else self:Show() end
+    ]])
+    RegisterStateDriver(holder,"duoreactive","[combat] fight; clear")
+    clickRows=buttons
+    clickHost=holder
+    R.clickHost=holder R.clickRows=clickRows
+    return true
+end
+local function syncClicks(wanted)
+    -- No opaque native-alpha cue may acquire a click surface. No protected
+    -- changes at all during lockdown, even if the visual rows are reordered.
+    if not unlocked() then return end
+    if A.busy() or A.demo or A.edit or A.drag then A.hideReactiveClicks() return end
+    if not clickHost and not next(wanted) then return end
+    if not setupClicks() then return end
+    local ux,uy=read(UIParent.GetCenter,UIParent)
+    for i,b in ipairs(clickRows) do
+        local v=wanted[i]
+        local e=v and v.e
+        local x,y
+        if v and type(ux)=="number" and type(uy)=="number" then x,y=read(v.f.GetCenter,v.f) end
+        -- Keep the hit region exact and refuse unconfirmed/invalid geometry.
+        if e and type(x)=="number" and type(y)=="number" and (e.type=="item" or e.type=="spell") then
+            local sig=e.type..":"..e.id
+            if b.signature~=sig then
+                clearClick(b)
+                if e.type=="item" then
+                    b:SetAttribute("item","item:"..e.id)
+                    b:SetAttribute("type1","item")
+                else
+                    b:SetAttribute("spell",e.name)
+                    b:SetAttribute("type1","spell")
+                end
+                b.signature=sig
+            end
+            b.entry=e
+            local dx,dy=x-ux,y-uy
+            if b.dx~=dx or b.dy~=dy then
+                b:ClearAllPoints()
+                b:SetPoint("CENTER",UIParent,"CENTER",dx,dy)
+                b.dx,b.dy=dx,dy
+            end
+            if not b:IsShown() then b:Show() end
+        else
+            clearClick(b)
+        end
+    end
+end
 local function render(f,e,choice)
     local col=colors[choice.color]
     f:SetAlpha(1)
@@ -664,7 +784,7 @@ local function render(f,e,choice)
     f.edge:SetVertexColor(col[1],col[2],col[3],1)
     f.title:SetTextColor(col[1],col[2],col[3])
     local label=choice.label
-    if e.note then label=label.." • "..e.note end
+    if e.note then label=label.." • "..(e.restOnly and "Rest" or e.note) end
     if e.kind=="dispel" then label=(read(UnitName,e.unit) or e.unit).." • "..label end
     f.title:SetText(label)
     local key=A.actionHint and A.actionHint(e)
@@ -732,7 +852,8 @@ function R.powerState(busy)
     end
     return mana,resource
 end
-function A.reactiveUpdate()
+local function drawReactive()
+    local wanted={}
     local busy=A.busy() or read(InCombatLockdown)==true
     if not busy and R.dirty then A.reactiveBook() end
     big:Hide()
@@ -761,7 +882,9 @@ function A.reactiveUpdate()
     for i,e in ipairs(R.plan) do
         local c=selected[i]
         if c then
-            if c.color=="break" then render(big,e,c) ccPanel:Show()
+            if c.color=="break" then
+                render(big,e,c) ccPanel:Show()
+                if not busy and not c.cooling and not c.native and e.type then wanted[5]={e=e,f=big} end
             else side[#side+1]={i=i,e=e,c=c,p=priority[c.color] or 9} end
         end
     end
@@ -783,7 +906,12 @@ function A.reactiveUpdate()
             if v.c.native=="mana" then R.manaNative=visible else R.healthNative=visible end
             if not visible then f:Hide() end
         end
-        if visible then count=count+1 end
+        if visible then
+            count=count+1
+            if not busy and not v.c.cooling and not v.c.native and v.e.type then
+                wanted[count]={e=v.e,f=f}
+            end
+        end
     end
     panel:SetShown(count>0 or A.edit)
     -- Secret effect types never identify a specific breaker. Generic cue
@@ -793,13 +921,26 @@ function A.reactiveUpdate()
         ccPanel:Show()
     end
     if A.edit then ccPanel:Show() end
+    return wanted
+end
+function A.reactiveUpdate()
+    local ok,wanted=pcall(drawReactive)
+    if not ok then
+        A.hideReactiveClicks()
+        error(wanted)
+    end
+    local synced,err=pcall(syncClicks,wanted or {})
+    if not synced then
+        A.hideReactiveClicks()
+        error(err)
+    end
 end
 function A.reactiveStatus()
-    return "Reactive alerts: "..#R.plan.." actions checked | reminders only".." | health "..(R.healthNative and "native curve" or "public only / unavailable")..(R.manaNative and " | mana native curve" or " | mana public / unavailable").." | "..(A.enabled("reactive") and "on" or "off")
+    return "Reactive alerts: "..#R.plan.." actions checked | "..(R.clickSetupAttempted and not R.clickHost and "click setup failed; /reload" or "click outside combat").." | health "..(R.healthNative and "native curve" or "public only / unavailable")..(R.manaNative and " | mana native curve" or " | mana public / unavailable").." | "..(A.enabled("reactive") and "on" or "off")
 end
 function A.reactiveCommand(arg)
     if arg=="on" or arg=="off" then A.db.off.reactive=arg=="off"
-    elseif arg:match("^clicks") then A.message("Emergency alerts are reminders only. Use the item's own keybinding; party dispels use the party cards.") return
+    elseif arg:match("^clicks") then A.message("Ready emergency alerts can be left-clicked outside combat. In combat use the item or spell keybinding; party dispels still use the party cards.") return
     elseif arg=="reset" then
         for _,k in ipairs({"reactive","reactiveCC"}) do
             local p=A.defaults.anchor[k] A.db.anchor[k]={p[1],p[2]}

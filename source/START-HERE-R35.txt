@@ -1,22 +1,35 @@
-DUO ADDONS   |   R34 beta 1   |   WoW Forever   |   English
+DUO ADDONS   |   R35 beta 1   |   WoW Forever   |   English
 All five addons are for all classes. Class-specific features appear where relevant.
 
-UPDATING FROM R33 OR EARLIER VERSIONS
+UPDATING FROM R34 OR EARLIER VERSIONS
 Close WoW. Copy the five Duo folders into Interface\AddOns, replacing their
 older folders/files. Do not delete WTF or SavedVariables. Skip Upgrade-only
 unless you are migrating a character from the original DruidBuffCheck.
-From R33, R32 or R31 replace DuoHUD only. From R30 replace DuoHUD and DuoSupplies. From R29 also update DuoAuction.
+From R34, R33, R32 or R31 replace DuoHUD only. From R30 replace DuoHUD and DuoSupplies. From R29 also update DuoAuction.
 If updating from R29, use Tools > Score shared
 on the Mage to refresh saved listings, or start a new scan.
 
 VERSIONS
 Duo Dots       2.2.0-beta1    High contrast timers and advisory kill estimate
-Duo HUD        7.6.4-beta1    Segmented blades and contextual Reactive Alerts
+Duo HUD        7.6.5-beta1    Segmented blades and contextual Reactive Alerts
 Duo Supplies   1.6.1-beta1    Well Fed confirmation and round cooldown shading
 Duo Auction    4.3.4-beta1    Mage healing and damage estimates
 Duo Talents    1.2.1-beta1    Unchanged from R13
 
-NEW IN R34
+NEW IN R35
+- Ready contextual warning rows can be left-clicked OUTSIDE combat to use the
+  exact displayed item or learned spell on yourself (including mana scrolls,
+  milk/water, potions, gems, healing items, and available class/racial actions).
+  There is no permanent emergency dock or new keybinding.
+- While fighting, reminders remain advisory-only; secure party dispel clicks
+  remain unchanged. Separate secure hit regions disappear on combat entry
+  and are revalidated on exit. CD, WAIT, unknown/private threshold, preview,
+  edit mode and absent items are never made into clickable alerts.
+- Shortened the out-of-combat recovery label to Rest. Hover a ready alert
+  to see its click hint. Mana remains 30% by default; health 50%, energy/rage
+  25%. Replace only DuoHUD from R34. Live client verification is still needed.
+
+RETAINED FROM R34
 - Low mana now defaults to 30% (health 50%, energy/rage 25%). Tools page 2
   has separate thresholds; /duohud reactive mana 30 changes mana.
 - Exact Forever Scroll of Minor Evocation (213564), standard mana potions
@@ -220,5 +233,5 @@ QUICK TEST
    decrease as absorbed damage occurs and disappear at zero.
 
 TEST STATUS
-R34 uses simulated Lua tests and package checks. Verify live party-card clicks,
+R35 uses simulated Lua tests and package checks. Verify live party-card clicks,
 secure targeting, aura visibility and bar rendering in the Forever client.

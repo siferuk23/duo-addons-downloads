@@ -1,4 +1,17 @@
-NEW IN R34
+NEW IN R35
+- Ready contextual warning rows can be left-clicked OUTSIDE combat to use the
+  exact displayed item or learned spell on yourself (including mana scrolls,
+  milk/water, potions, gems, healing items, and available class/racial actions).
+  There is no permanent emergency dock or new keybinding.
+- While fighting, reminders remain advisory-only; secure party dispel clicks
+  remain unchanged. Separate secure hit regions disappear on combat entry
+  and are revalidated on exit. CD, WAIT, unknown/private threshold, preview,
+  edit mode and absent items are never made into clickable alerts.
+- Shortened the out-of-combat recovery label to Rest. Hover a ready alert
+  to see its click hint. Mana remains 30% by default; health 50%, energy/rage
+  25%. Replace only DuoHUD from R34. Live client verification is still needed.
+
+RETAINED FROM R34
 - Low mana now defaults to 30% (health 50%, energy/rage 25%). Tools page 2
   has separate thresholds; /duohud reactive mana 30 changes mana.
 - Exact Forever Scroll of Minor Evocation (213564), standard mana potions
@@ -138,7 +151,7 @@ RETAINED FROM R28 (includes R25–R27 changes)
 - From R28, replace only DuoHUD; no reset required.
 
 
-DUO HUD   |   7.6.4-beta1   |   WoW Forever   |   /duohud
+DUO HUD   |   7.6.5-beta1   |   WoW Forever   |   /duohud
 WoW Forever 1.60.1, English client, all nine classes
 With the separate Duo modules enabled, their controls take precedence.
 Use /duosupplies for camera-safe Alt-click buff reminders. Change the

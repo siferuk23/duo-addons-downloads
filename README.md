@@ -1,12 +1,21 @@
 # Duo Addons for WoW Forever
 
-[**Download R34 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R34-beta1-forever.zip)
+[**Download R35 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R35-beta1-forever.zip)
 
-**R34 · Beta 1 · English client**
+**R35 · Beta 1 · English client**
 
 One versioned download contains all five addons and the quick-start guide. Bookmark this page for future versioned downloads.
 
-## What's new in R34
+## What's new in R35
+
+- **Duo HUD 7.6.5-beta1** restores left-clicking ready contextual emergency/recovery warnings **outside combat**. Click the exact displayed drink, Scroll of Minor Evocation, mana potion, gem, healing item, or available learned action. Hover for click guidance.
+- In combat, the rows remain visual reminders only. Their separate secure click regions hide on combat entry and stay hidden on exit until revalidated. Cooldown/WAIT, secret alpha, preview, edit mode and unavailable items have no click regions. No permanent emergency dock or binding changes.
+- Mana still defaults to 30%. Health and energy/rage thresholds are unchanged. Existing party dispel clicks are untouched. From R34 replace only DuoHUD.
+- [Regression tests](tests/R35) include exact item IDs, explicit self targeting, combat state transitions and disabled/hidden cues. All 39 Lua files parse. Actual game clicks and rendering still need live verification.
+
+[Previous R34 beta 1](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R34-beta1-forever.zip)
+
+## Retained from R34
 
 - **Duo HUD 7.6.4-beta1** recognises Scroll of Minor Evocation (item 213564), mana gems and standard mana potions even before item names load, plus readable self-recovery effects over time. It keeps items in the plan when temporarily unusable and selects an available rank rather than silently dropping the entire item family.
 - **Mana alerts default to 30%.** Health remains 50%, energy/rage 25%; custom settings are retained. Change mana in Tools page 2 or with `/duohud reactive mana 30`.
@@ -59,11 +68,11 @@ R33 supersedes the old dock and Druid-only shortcut instructions below. /duohud 
 ## Install or update
 
 1. Close WoW and download the versioned ZIP linked above.
-2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. From R33, R32 or R31, replace DuoHUD only. From R30, replace DuoHUD and DuoSupplies. From R29, also replace DuoAuction.
-3. If migrating from DruidBuffCheck, follow START-HERE-R34.txt for the optional settings importer. Otherwise skip Upgrade-only.
+2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. From R34, R33, R32 or R31, replace DuoHUD only. From R30, replace DuoHUD and DuoSupplies. From R29, also replace DuoAuction.
+3. If migrating from DruidBuffCheck, follow START-HERE-R35.txt for the optional settings importer. Otherwise skip Upgrade-only.
 4. Check each folder has its matching .toc directly inside, e.g. `Interface/AddOns/DuoHUD/DuoHUD.toc`. Start WoW and enable your addons.
 
-Use the **R34 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
+Use the **R35 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
 
 ## Quick start
 
@@ -77,9 +86,9 @@ Use the **R34 download** above, not GitHub's green Code button. The old generic 
 
 Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history.
 
-## Testing R34
+## Testing R35
 
-[Lua simulations and test results](tests/R34) cover reminders, party spell selection, action keys, migration, poison coverage, bar forecasts and Mage scores. These checks cannot verify the live Forever client. Test the party-card clicks on an actual afflicted teammate in and out of combat, including range/form failures, before relying on them in PvP.
+[Lua simulations and test results](tests/R35) cover reminders, party spell selection, action keys, migration, poison coverage, bar forecasts and Mage scores. These checks cannot verify the live Forever client. Test the party-card clicks on an actual afflicted teammate in and out of combat, including range/form failures, before relying on them in PvP.
 
 Include your release number, class, level, spell or item name and relevant `/duohud debug` output in bug reports. Crop private chat from screenshots.
 

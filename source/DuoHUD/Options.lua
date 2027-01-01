@@ -251,7 +251,7 @@ render=function()
         step(8,"Resource / shield number size","bladeFontSize",11,22,1)
         opt(9,"Resource and shield settings","Page 1",function() page=1 end)
     elseif current==6 and page==2 then
-        hint:SetText("Emergency cues are reminders only. Existing visible action-bar bindings are shown when recognised.")
+        hint:SetText("Left-click ready cues outside combat. In combat, reminders show existing action-bar bindings when recognised.")
         toggle(1,"Contextual emergency alerts","reactive")
         step(2,"Emergency health threshold","reactiveHealth",15,90,5,"%")
         opt(3,"Reset emergency positions","Restore",function() A.reactiveCommand("reset") end)
@@ -477,7 +477,7 @@ function A.command(msg)
     if k=="forecast" then A.message(A.forecastStatus()) return end
     if k=="debug" then
         A.message(A.forecastStatus())
-        A.message("7.6.4 beta 1   "..A.db.mode.."   "..A.db.side)
+        A.message("7.6.5 beta 1   "..A.db.mode.."   "..A.db.side)
         local state,value=A.shieldStatus()
         A.message("Absorbs: "..state..(value and " | "..value or ""))
         A.message(A.shieldDebug())
