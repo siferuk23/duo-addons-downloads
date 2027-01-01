@@ -1,0 +1,1 @@
+Extract the R33 archive and run each of these Lua tests from the extracted root with texlua (or a compatible Lua 5.2+ runtime). Tests use mocked WoW APIs and secure frames. They verify local logic and attribute setup, not live protected cast execution or the game renderer. See test.log for the run and archive checksum.

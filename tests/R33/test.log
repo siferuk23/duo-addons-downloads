@@ -1,0 +1,50 @@
+PASS 39 Lua files parsed
+PASS actual visible action key, paged slot, modifier binding, hidden/overridden/macro/private excluded, refresh
+PASS Mage scores, weighted damage, healing, duplicates, schools, worn comparison and Priest preservation
+PASS poison with empty RAID, coverage expiration, secret handling, MotW and range gating, combat=true
+PASS poison with empty RAID, coverage expiration, secret handling, MotW and range gating, combat=false
+PASS power type, cancel, secret values, incoming player and party heals, over-heal cap
+PASS all old dock modes removed, existing custom positions preserved, new install reminder-only
+PASS learned dispel mapping for all nine classes and every party slot; ranks, pet, Cleanse dedup, disable, stale hint, no combat writes
+PASS Fireball, native opaque cost/current/max, regen, interruptions, late STOP, free cast, changing mask, success
+PASS player + party incoming heals, native clipping, separate units, calculator fallback, cancellation
+PASS explicit public fallback when native setup unavailable
+PASS no dock, no secure emergency actions; contextual health cue order
+PASS stable cooldown and WAIT, depleted stock, CC-only, healthy and out-of-combat clearing
+PASS all nine classes, CC match, mana alternative, energy/rage, OOC/IC poison, cooldown, tooltip classification; simulated not live
+PASS	wand shot 1
+PASS	food 1
+PASS	real Fire Blast during shot 1
+PASS	wand shot 2
+PASS	food 2
+PASS	real Fire Blast during shot 2
+PASS	wand shot 3
+PASS	food 3
+PASS	real Fire Blast during shot 3
+PASS	simultaneous private timers
+PASS	same private timers next frame
+PASS	final fraction of Fire Blast
+PASS	last half-second on long food timer
+PASS	real charge recovery
+PASS	confirmed short spell
+PASS	confirmed private timer
+PASS	shared shot without GCD or Shoot info
+PASS	no wand or false food extras
+PASS	PRIEST auto repeat
+PASS	PRIEST supply overlay
+PASS	PRIEST private shot remains quiet
+PASS	PRIEST resumes genuine timers
+PASS	PRIEST supply recovery
+PASS	WARLOCK auto repeat
+PASS	WARLOCK supply overlay
+PASS	WARLOCK private shot remains quiet
+PASS	WARLOCK resumes genuine timers
+PASS	WARLOCK supply recovery
+PASS	MAGE auto repeat
+PASS	MAGE supply overlay
+PASS	MAGE private shot remains quiet
+PASS	MAGE resumes genuine timers
+PASS	MAGE supply recovery
+PASS XML, TOC references, obsolete binding removed; unchanged artwork, Dots, Auction, Supplies, Talents and upgrade helper
+PASS 296 archived files 11031987 bytes
+SHA256 b36b955f1e1b40e8f1863dffc4927a4493319747c3745bd8e8d837f3c2dde609

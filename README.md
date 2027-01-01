@@ -1,12 +1,23 @@
 # Duo Addons for WoW Forever
 
-[**Download R32 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R32-beta1-forever.zip)
+[**Download R33 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R33-beta1-forever.zip)
 
-**R32 · Beta 1 · English client**
+**R33 · Beta 1 · English client**
 
 One versioned download contains all five addons and the quick-start guide. Bookmark this page for future versioned downloads.
 
-## What's new in R32
+## What's new in R33
+
+- **Duo HUD 7.6.3-beta1** removes the full emergency action dock. Health, resource, CC and self-cleanse warnings are advisory-only, and appear when the condition applies. No permanent icons or invisible emergency click targets. Existing action-bar bindings are shown when a visible Blizzard button matches the exact spell/item; unknown bindings, macros and custom bars can be omitted. No universal casting key or keybinding changes.
+- Healthstones and reusable heals precede purchased potions. Mana gems precede mana potions; Evocation is a fallback. Added low energy/rage reminders and conservative immediate restoration tooltip checks. Transformative Cocoon is an optional absorb/self-stun warning, not a heal.
+- Party dispel clicks are enabled by default. Hover each card: **Druid** right Remove Curse, middle Abolish/Cure Poison; **Mage** right Remove Lesser Curse; **Priest** right Dispel Magic, middle Abolish/Cure Disease; **Paladin** right Cleanse/Purify; **Shaman** right Cure Poison, middle Cure Disease, mouse 4 Cleanse Spirit if learned; **Warlock** right Devour Magic with the appropriate pet. Left-click still targets. The stable actions bind to the exact party member before combat. Ordinary game range, form, mana, pet and line-of-sight restrictions apply. The actual warning shows the matching click when readable; cooldown takes precedence.
+- All-class Lua simulations, including four party slots, stale and disabled bindings, old-dock migration, actual action-slot matching, inventory depletion, cooldowns and resource types: [tests](tests/R33). All 39 Lua files parse and the ZIP passed validation. Actual in-game actions and rendering require live testing. Supported spell/item recognition is not an exhaustive database audit.
+
+R33 supersedes the old dock and Druid-only shortcut instructions below. /duohud clicks configures party controls; /duohud reactive lists checked actions.
+
+[Previous R32 beta 1](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R32-beta1-forever.zip)
+
+## Retained from R32
 
 - **Duo HUD 7.6.2-beta1** draws a dark pending cost band from the current resource level during a cast. A thin light line marks the expected remaining level when the cost is readable. Actual resource numbers stay live.
 - Incoming heals from you and other players extend the green blade and party bars in mint. WoW must provide a prediction. Native bars can display restricted amounts without reading the numbers in Lua.
@@ -38,11 +49,11 @@ One versioned download contains all five addons and the quick-start guide. Bookm
 ## Install or update
 
 1. Close WoW and download the versioned ZIP linked above.
-2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. From R31, replace DuoHUD only. From R30, replace DuoHUD and DuoSupplies. From R29, also replace DuoAuction.
-3. If migrating from DruidBuffCheck, follow START-HERE-R32.txt for the optional settings importer. Otherwise skip Upgrade-only.
+2. Extract it once. Copy the five Duo folders directly into your Forever installation's `Interface/AddOns` folder. Replace existing Duo files when prompted. Keep your `WTF` folder. From R32 or R31, replace DuoHUD only. From R30, replace DuoHUD and DuoSupplies. From R29, also replace DuoAuction.
+3. If migrating from DruidBuffCheck, follow START-HERE-R33.txt for the optional settings importer. Otherwise skip Upgrade-only.
 4. Check each folder has its matching .toc directly inside, e.g. `Interface/AddOns/DuoHUD/DuoHUD.toc`. Start WoW and enable your addons.
 
-Use the **R32 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
+Use the **R33 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
 
 ## Quick start
 
@@ -56,9 +67,9 @@ Use the **R32 download** above, not GitHub's green Code button. The old generic 
 
 Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history.
 
-## Testing R30
+## Testing R33
 
-All 38 Lua files parsed and the ZIP passed integrity and file comparison checks. [Lua simulations and test results](tests/R30) cover all nine class profiles, emergency visibility, spell conditions, poison coverage, range checks, bar forecasts, migration and Mage scores. These checks cannot verify the live Forever client. Test a key toggle, a party member moving out of range, a lingering poison and an interrupted cast before relying on them in PvP.
+[Lua simulations and test results](tests/R33) cover reminders, party spell selection, action keys, migration, poison coverage, bar forecasts and Mage scores. These checks cannot verify the live Forever client. Test the party-card clicks on an actual afflicted teammate in and out of combat, including range/form failures, before relying on them in PvP.
 
 Include your release number, class, level, spell or item name and relevant `/duohud debug` output in bug reports. Crop private chat from screenshots.
 
