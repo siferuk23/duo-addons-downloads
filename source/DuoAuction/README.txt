@@ -1,4 +1,9 @@
-DUO AUCTION   |   4.3.5-beta1   |   WoW Forever   |   /duoauction
+R43: Auction and supplies planning are in this same independent addon.
+Its folder and SavedVariables names are unchanged. Personal aura/reminder
+warnings are in Duo Auras; party and reactive alerts are in Duo HUD.
+Gear scoring and budget algorithms are unchanged in this release.
+
+DUO AUCTION & SUPPLIES   |   4.3.6-beta1   |   WoW Forever   |   /duoauction
 
 Install DuoAuction in _forever_\Interface\AddOns with the .toc immediately
 inside DuoAuction. Keep your WTF folder. Select the right spec and weapon

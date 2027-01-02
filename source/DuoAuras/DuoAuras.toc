@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Duo Auras
+## Version: 1.0.0-beta1
+## Notes: Personal buffs, DoTs, debuffs and enemy control timers. /duoauras
+## OptionalDeps: Blizzard_AuraContainer, DuoDots, DuoSupplies
+## SavedVariablesPerCharacter: DuoAurasDB
+Bootstrap.lua
+Enemy/Spells.lua
+Enemy/Prediction.lua
+Enemy/Compact.lua
+Enemy/LegacyNative.lua
+Enemy/Native.lua
+Enemy/Main.lua
+Personal/Effects.lua
+Personal/Choices.lua
+Personal/Cooldowns.lua
+Personal/CombatHints.lua
+Personal/Main.lua
+Personal/Settings.lua

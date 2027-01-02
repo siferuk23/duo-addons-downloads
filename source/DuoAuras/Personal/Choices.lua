@@ -1,4 +1,6 @@
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.personal if not M then return end end
 local E=M.effects
 -- Ranked by the selected role. Two automatic elixir families at most.
 -- Always reserve a slot for the automatic choice even while it is active,

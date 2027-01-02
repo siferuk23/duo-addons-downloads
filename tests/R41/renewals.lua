@@ -3,9 +3,9 @@ local secret={}
 function issecretvalue(v) return v==secret end
 local now=10000
 function GetTime() return now end
-assert(loadfile("DuoSupplies/Effects.lua"))("DuoSupplies",M)
-assert(loadfile("DuoSupplies/Choices.lua"))("DuoSupplies",M)
-assert(loadfile("DuoSupplies/CombatHints.lua"))("DuoSupplies",M)
+assert(loadfile("DuoAuras/Personal/Effects.lua"))("DuoSupplies",M)
+assert(loadfile("DuoAuras/Personal/Choices.lua"))("DuoSupplies",M)
+assert(loadfile("DuoAuras/Personal/CombatHints.lua"))("DuoSupplies",M)
 local E=M.effects
 local d={pin={},hide={},spellOff={},catalog={},itemWatch={},role="caster",watchMode="all"}
 local function aura(name,id,duration,remaining)
@@ -77,14 +77,14 @@ function GetWeaponEnchantInfo() return false,nil,nil,nil,false end
 local snap=watch
 local hint=M.combatSupplyHints(snap,d) assert(#hint==0)
 au={aura("Frost Armor",168,1800,100),aura("Well Fed",200,900,80),aura("Defense",3220,300,20)}
-hint=M.combatSupplyHints(snap,d) assert(#hint==3)
+hint=M.combatSupplyHints(snap,d) assert(#hint==2)
 for _,h in ipairs(hint) do assert(h.renewal and not h.uncertain) end
 au={aura("Frost Armor",168,1800,1799),aura("Well Fed",200,900,899),aura("Defense",3220,300,299)}
 assert(#M.combatSupplyHints(snap,d)==0)
 au={} restricted=true assert(#M.combatSupplyHints(snap,d)==0)
-restricted=false hint=M.combatSupplyHints(snap,d) assert(#hint==3)
+restricted=false hint=M.combatSupplyHints(snap,d) assert(#hint==2)
 for _,h in ipairs(hint) do assert(not h.renewal) end
-print("PASS combat class/food/elixir early refresh, cleared after recast, restricted absence not guessed, confirmed missing")
+print("PASS combat class/elixir early refresh, food deferred, cleared after recast, restricted absence not guessed, confirmed missing")
 
 local left=300000
 function GetWeaponEnchantInfo() return true,left,0,55,false end

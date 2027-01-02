@@ -1,6 +1,8 @@
 -- Combat warnings are ordinary visual frames. A separate prepared
 -- modifier-controlled secure pane can expose fixed class spell actions.
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.personal if not M then return end end
 local E=M.effects
 local function public(fn,...)
     if type(fn)~="function" then return nil,false end
@@ -175,6 +177,9 @@ function M.combatSupplyHints(snapshot,db)
             covered=weapons[g.hand] and weapons[g.hand].active==true or false
         end
         local function available(v)
+            -- Food, ordinary applied weapon coatings, and explicitly
+            -- rest-only effects wait for the out-of-combat collection.
+            if g.key=="food" or v.restOnly or g.hand and not v.spell then return false end
             if v.spell then return true end
             local count=public(C_Item and C_Item.GetItemCount or GetItemCount,v.id)
             return type(count)~="number" or count>0

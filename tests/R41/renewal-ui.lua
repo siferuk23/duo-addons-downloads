@@ -80,7 +80,7 @@ SlashCmdList={}
 DuoSuppliesDB={role="caster",hide={},pin={},clickKey="alt",moveKey="shift"}
 local M={}
 for _,file in ipairs({"Effects","Choices","Cooldowns","CombatHints","Main"}) do
- assert(loadfile("DuoSupplies/"..file..".lua"))("DuoSupplies",M)
+ assert(loadfile("DuoAuras/Personal/"..file..".lua"))("DuoSupplies",M)
 end
 local driver
 for _,f in ipairs(frames) do if f.scripts.OnUpdate and f.scripts.OnEvent then driver=f end end
@@ -103,6 +103,10 @@ now=809 update()
 assert(not visibleText("^Food  "))
 now=810.1 update()
 assert(visibleText("^Food  1:30$"),"15-minute food must warn at 90s without UNIT_AURA")
+combat=true event("PLAYER_REGEN_DISABLED") update()
+assert(not visibleText("^Food"),"food renewal must be hidden during combat")
+combat=false event("PLAYER_REGEN_ENABLED") update()
+assert(visibleText("^Food  "),"food renewal must return after combat")
 auras[3].expirationTime=now+900
 event("UNIT_AURA","player") update()
 assert(not visibleText("^Food  "),"refresh clears timer")

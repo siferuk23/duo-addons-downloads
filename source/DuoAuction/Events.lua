@@ -13,7 +13,7 @@ local function command(msg)
     local cmd=(msg or ""):lower():match("^%s*(%S*)") or ""
     if cmd=="debug" then
         local s=A.current()
-        print("|cff7eebc5Duo Auction 4.3.5 beta 1|r",A.api() and (A.api().localPawn and "Pawn ready" or "FLB ready") or "No scoring profile",
+        print("|cff7eebc5Duo Auction 4.3.6 beta 1|r",A.api() and (A.api().localPawn and "Pawn ready" or "FLB ready") or "No scoring profile",
              s and #s.rows or 0,"upgrades",A.remaining(),"seconds left")
         print("Auto-close",A.db.closeAfter and "ON" or "OFF",A.closeFailed and "manual close needed" or A.closingUntil and "closing" or A.fresh and "reopen needed" or "idle")
         if A.lastError then print(A.lastError) end

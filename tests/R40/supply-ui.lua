@@ -80,7 +80,7 @@ SlashCmdList={}
 DuoSuppliesDB={role="caster",hide={},pin={},clickKey="alt",moveKey="shift"}
 local M={}
 for _,file in ipairs({"Effects","Choices","Cooldowns","CombatHints","Main"}) do
- assert(loadfile("DuoSupplies/"..file..".lua"))("DuoSupplies",M)
+ assert(loadfile("DuoAuras/Personal/"..file..".lua"))("DuoSupplies",M)
 end
 local driver
 for _,f in ipairs(frames) do if f.scripts.OnUpdate and f.scripts.OnEvent then driver=f end end

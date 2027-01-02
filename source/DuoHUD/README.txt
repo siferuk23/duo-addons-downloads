@@ -1,3 +1,13 @@
+NEW IN R43 (7.6.9-beta1)
+Recovery alerts defer food, drink, Scroll of Minor Evocation (213564),
+mana recovery scrolls and explicitly rest-only tooltip effects until
+out of combat. Usable combat recovery options (including mana gems,
+healing/mana potions, Healthstones, bandages and actual Evocation) retain
+their prior context/cooldown rules. Existing emergency thresholds,
+secure out-of-combat clicks and party buff/CC/dispel cards are unchanged.
+Duo Auras now combines the former enemy timer and personal buff addons;
+HUD remains independently usable. See START-HERE-R43 for migration.
+
 NEW IN R42 (7.6.8-beta1)
 Party buff warnings now also query known and previously observed exact
 spell IDs and handle readable helpful UNIT_AURA updates per party unit.
@@ -195,7 +205,7 @@ RETAINED FROM R28 (includes R25–R27 changes)
 - Brighter compact enemy headings, separate timer numbers and 3px duration
   strips. Native timer strips only when the AuraButton API accepts binding;
   numbers remain if it does not. Personal confirmed effects only.
-- /duodots prediction on|off enables the optional "~kill Ns" estimate.
+- /duoauras enemy prediction on|off enables the optional "~kill Ns" estimate.
   Only normal hostile NPCs with public health, absorbs and personal periodic
   aura tooltip evidence. No estimates from casts or guessed ticks. It is
   advisory; regen, immunity, interrupts, dispels and resistance can change it.
@@ -208,17 +218,17 @@ RETAINED FROM R28 (includes R25–R27 changes)
 - From R28, replace only DuoHUD; no reset required.
 
 
-DUO HUD   |   7.6.8-beta1   |   WoW Forever   |   /duohud
+DUO HUD   |   7.6.9-beta1   |   WoW Forever   |   /duohud
 WoW Forever 1.60.1, English client, all nine classes
 With the separate Duo modules enabled, their controls take precedence.
-Use /duosupplies for camera-safe Alt-click buff reminders. Change the
-interaction key under Buffs / Elixirs. Use /duodots for all-class timers and
+Use /duoauras personal for camera-safe Alt-click buff reminders. Change the
+interaction key under Buffs / Elixirs. Use /duoauras enemy for all-class timers and
 /duotalents for talent routes. The legacy sections below apply when
 you disable the matching module. 
 All classes get primary resource, party, PvP, XP and cooldown controls.
 Combo points are for Druids and Rogues. Bear warnings and healing shortcuts
 are for Druids. The legacy reagent list covers Druid and Rogue supplies.
-Enable Duo Supplies for all-class spell reminders and the Warlock pet picker.
+Enable Duo Auras for all-class spell reminders and the Warlock pet picker.
 PARTY BUFFS   /duohud clicks
 Missing main buffs and full-party cards are on by default. Compact badges
 stack beside each card. Alt + left-click (or the automatically selected
@@ -273,8 +283,8 @@ can land in Debuffs until the client reports periodic damage wording.
 
 Enable enemy nameplates. R16 puts the enemy name above the timer icons.
 Each line fits six icons. Border colours show the effect category.
-Use /duodots move to drag the combined tracker and repeat to lock.
-Use /duodots size 22 (16-32) and /reload to resize its icons.
+Use /duoauras enemy move to drag the combined tracker and repeat to lock.
+Use /duoauras enemy size 22 (16-32) and /reload to resize its icons.
 The first Timers page controls categories; the next page controls size,
 highlights, maximum effects per category and readable expiry warning.
 
@@ -282,7 +292,7 @@ Only live personal debuffs are shown, including your pet's when visible.
 A cast can prompt a new check. It cannot start or extend a timer. If a
 debuff is hidden, dispelled, broken or no longer visible, the row clears
 on the next check. A real effect can be missing if Forever restricts it.
-Use /duodots debug while an effect is active to check the target slot,
+Use /duoauras enemy debug while an effect is active to check the target slot,
 nameplate count and any highlight errors. Native effect counts are private.
 
 INSTALL OR UPDATE
@@ -341,7 +351,7 @@ provider supplies an amount, a small shield icon and dash appear instead
 of a guessed bar. No aura points, combat casts or guessed rank values are
 treated as remaining absorbs. Hover shows the source limitations.
 The indicator disappears when the aura/value is no longer available.
-Use /duohud test to preview resources/shield and the actual Duo Dots
+Use /duohud test to preview resources/shield and the actual Duo Auras enemy tracker
 tracker at its saved position. /duohud unlock adds visible Move shield and
 Move resources tabs; drag the tabs (not the transparent frame around them).
 Move enemy timers using its own panel or tab. /duohud lock saves all.

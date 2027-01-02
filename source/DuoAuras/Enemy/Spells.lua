@@ -1,6 +1,8 @@
 -- Forever 1.60.1 class review, 28 Dec 2026.
 -- Enemy timers use only live effects. The catalogue classifies damage.
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.enemy if not M then return end end
 local byClass={
     DRUID={Rake=9,Rip=12,Lacerate=15,Moonfire=12,["Insect Swarm"]=12,
         ["Pounce Bleed"]=18,["Entangling Roots"]=false,Hurricane=false,Sunfire=false},

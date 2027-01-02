@@ -33,20 +33,20 @@ restricted=true A.clearPartyBuffHistory("party1") assert(not A.partyBuffNeed("pa
 print("PASS confirmed buff warnings during combat, private stale badge is advisory only, no false initial inference, positive coverage and roster invalidation")
 local M={}
 function issecretvalue(v) return v==secret end
-assert(loadfile("DuoSupplies/Effects.lua"))("DuoSupplies",M)
-assert(loadfile("DuoSupplies/CombatHints.lua"))("DuoSupplies",M)
+assert(loadfile("DuoAuras/Personal/Effects.lua"))("DuoSupplies",M)
+assert(loadfile("DuoAuras/Personal/CombatHints.lua"))("DuoSupplies",M)
 local db={catalog={},hide={}}
 local g={name="Intellect",key="Intellect",list={{spell=true,id=1459}},auraNames={"Arcane Intellect","Arcane Brilliance"},lastMissing=true}
 local food={name="Food",key="food",list={{id=1}},lastMissing=true}
 local s={g,food}
 local count=5
 C_Item={GetItemCount=function() return count end}
-assert(#M.combatSupplyHints(s,db)==2)
+assert(#M.combatSupplyHints(s,db)==1)
 assert(M.combatSupplyHints(s,db)[1].uncertain)
-aura={{name="Arcane Brilliance"}} assert(#M.combatSupplyHints(s,db)==1)
-aura={} assert(#M.combatSupplyHints(s,db)==1)
-restricted=false assert(#M.combatSupplyHints(s,db)==2)
+aura={{name="Arcane Brilliance"}} assert(#M.combatSupplyHints(s,db)==0)
+aura={} assert(#M.combatSupplyHints(s,db)==0)
+restricted=false assert(#M.combatSupplyHints(s,db)==1)
 aura={{name="Well Fed"}} assert(#M.combatSupplyHints(s,db)==1)
 aura={} count=0 assert(#M.combatSupplyHints(s,db)==1)
 db.hide.Intellect=true assert(#M.combatSupplyHints(s,db)==0)
-print("PASS combat personal reminders, readable expiration, secret advisory, group spell equivalence, Well Fed, depleted item and hidden groups")
+print("PASS combat personal reminders, readable expiration, secret advisory, group spell equivalence, food deferred, depleted item and hidden groups")

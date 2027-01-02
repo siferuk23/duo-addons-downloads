@@ -1,3 +1,4 @@
+local EnemyAuras=(DuoAuras and DuoAuras.enemy) or DuoDots
 -- Duo HUD, for the English WoW Forever client. Only local, visual feedback.
 local _, A = ...
 local name, class = UnitClass("player")
@@ -263,8 +264,8 @@ function A.editMode(mode)
     if A.moveButton then A.moveButton:SetShown(A.edit) end
     if A.panel then A.panel:Hide() end
     A.place()
-    if DuoDots and DuoDots.setHudMode then
-        A.call("Enemy tracker layout",DuoDots.setHudMode,A.edit and "move" or A.demo and "test" or nil)
+    if EnemyAuras and EnemyAuras.setHudMode then
+        A.call("Enemy tracker layout",EnemyAuras.setHudMode,A.edit and "move" or A.demo and "test" or nil)
     end
     A.update()
 end

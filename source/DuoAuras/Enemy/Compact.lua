@@ -1,5 +1,7 @@
 -- Shared header and cell dimensions for readable and native aura displays.
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.enemy if not M then return end end
 local C={heading=17,gap=5,columns=6,spacing=4,footer=16}
 M.compactLayout=C
 function C.width(size)
@@ -16,7 +18,7 @@ local function outlined(f,size)
 end
 local function marker(parent,file,n,r,g,b)
     local t=parent:CreateTexture(nil,"OVERLAY")
-    t:SetTexture("Interface\\AddOns\\DuoDots\\"..file..".tga")
+    t:SetTexture("Interface\\AddOns\\DuoAuras\\Enemy\\"..file..".tga")
     t:SetSize(n,n) t:SetVertexColor(r,g,b)
     return t
 end

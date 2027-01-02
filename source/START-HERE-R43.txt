@@ -1,0 +1,55 @@
+DUO ADDONS | R43 beta 1 | WoW Forever | English client
+
+FOUR INDEPENDENT ADDONS
+Duo HUD 7.6.9-beta1: resources/shields/party frames, party buffs, CC,
+dispels and contextual recovery/defensive alerts. /duohud
+Duo Auras 1.0.0-beta1: personal buff reminders plus enemy DoT,
+debuff and control timers, with independent toggles. /duoauras
+Duo Auction & Supplies 4.3.6-beta1: gear scores, Pawn imports,
+consumable/enchants recommendations, shopping and budget planner. /duoauction
+Duo Talents 1.3.0-beta1: all-class levelling/raid/PvP talent guide. /duotalents
+
+R43 COMBAT REMINDERS
+Food, drinks, Scroll of Minor Evocation (213564), other mana recovery
+scrolls, explicit rest-only tooltip effects, and bag-applied weapon
+coating reminders wait until combat ends. Combat-usable potions, gems,
+healthstones, bandages and learned combat abilities keep the existing
+cooldown and threshold rules. Actual Evocation stays a combat fallback.
+Missing or expiring Well Fed appears again after combat if still needed.
+Party buffs and personal aura updates retain R42 safe public detection.
+Private aura restrictions cannot be bypassed.
+
+FRESH INSTALL / DEFAULT SETTINGS
+Close WoW. Extract the four addon folders into Interface/AddOns. If
+existing DuoDots and DuoSupplies folders are present, remove or move them
+out of AddOns first. Do not delete WTF or SavedVariables. Enable only the
+Duo addons you want on the in-game AddOns screen.
+
+UPGRADE WITH EXISTING PERSONAL BUFF AND ENEMY TIMER SETTINGS
+1. Close WoW and backup the WTF folder (plus existing AddOns if desired).
+2. Extract the R43 complete pack into Interface/AddOns.
+3. Extract DuoAuras-R43-migration-only.zip there too, overwriting both old
+   DuoDots and DuoSupplies .toc files. These are temporary data-only
+   migration bridges; no old interface runs. Enable the bridges and Duo
+   Auras for every character you wish to migrate.
+4. Log in to each existing character. Duo Auras imports the old personal
+   and enemy settings, if a new settings table has not already been saved.
+   Type /reload or log out on each character to persist DuoAurasDB.
+5. After all characters are migrated, close WoW and remove the old
+   DuoDots and DuoSupplies folders from Interface/AddOns. Keep your WTF.
+   The other three addon settings remain untouched.
+If you already saved R43 settings, the new settings take precedence
+rather than silently overwrite your work. If old active addons remain,
+Duo Auras prevents duplicate tracker UIs but the old module remains active
+until the proper migration workflow or clean install is completed.
+
+COMMANDS
+/duoauras personal settings, /duoauras personal on/off
+/duoauras enemy on/off, /duoauras enemy move, /duoauras enemy debug
+/duoauras status
+The old /duosupplies and /duodots slash commands work as aliases.
+
+TESTING
+Lua syntax and R35-R43 regression tests passed including a mocked combined
+TOC load and migration + rest-only combat gating. Actual WoW Forever
+gameplay, secure controls and saved settings persistence need live testing.

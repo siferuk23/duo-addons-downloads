@@ -1,3 +1,7 @@
+local EnemyAuras=(DuoAuras and DuoAuras.enemy) or DuoDots
+local PersonalAuras=(DuoAuras and DuoAuras.personal) or DuoSupplies
+local function enemyDB() return EnemyAuras and EnemyAuras.settingsData and EnemyAuras.settingsData() or DuoDotsDB or {} end
+local function personalDB() return PersonalAuras and PersonalAuras.settingsData and PersonalAuras.settingsData() or DuoSuppliesDB or {} end
 local _,A=...
 if not A.active then return end
 local panel=CreateFrame("Frame","DuoHUDSettingsPanel",UIParent)
@@ -74,7 +78,7 @@ for i=1,9 do
 end
 local function openSupplies()
     panel:Hide()
-    DuoSupplies.settings()
+    PersonalAuras.settings()
 end
 local function opt(i,name,val,change,number)
     local r=rows[i]
@@ -130,7 +134,7 @@ render=function()
         toggle(4,"Party frames","partner")
         toggle(5,"Session XP per hour","xp")
         if DuoTalents then opt(6,"Talent routes","Open guide",DuoTalents.open) end
-        if DuoSupplies and DuoSupplies.settings then opt(7,"Class spells and pets","Configure",openSupplies) end
+        if PersonalAuras and PersonalAuras.settings then opt(7,"Class spells and pets","Configure",openSupplies) end
         step(8,"Opacity of all displays","fade",25,100,5,"%")
         opt(9,"Reset display positions","Restore positions",function()
             d.xpTop=true d.anchor={} for k,v in pairs(A.defaults.anchor) do d.anchor[k]={v[1],v[2]} end
@@ -149,35 +153,35 @@ render=function()
             d.xpTop=true d.anchor={} for k,v in pairs(A.defaults.anchor) do d.anchor[k]={v[1],v[2]} end
             d.gap,d.rise,d.side=7,0,"Right"
         end)
-    elseif (current==2 or current==3) and DuoSupplies then
+    elseif (current==2 or current==3) and PersonalAuras then
         hint:SetText("Reminders pass camera clicks through by default. Hold the interaction key to choose or hide; movement uses its own key. Click a choice to remember it.")
-        opt(1,"Show bag and spell reminders",not DuoSuppliesDB.off,function() DuoSupplies.command(DuoSuppliesDB.off and "on" or "off") end)
-        opt(2,"Restore all reminder preferences","Restore",function() DuoSupplies.command("restore") end)
-        opt(3,"Forget favourite choices","Clear pins",function() DuoSupplies.command("unpin") end)
-        opt(4,"Return reminders to the right","Reset",function() DuoSupplies.command("reset") end)
+        opt(1,"Show bag and spell reminders",not personalDB().off,function() PersonalAuras.command(personalDB().off and "on" or "off") end)
+        opt(2,"Restore all reminder preferences","Restore",function() PersonalAuras.command("restore") end)
+        opt(3,"Forget favourite choices","Clear pins",function() PersonalAuras.command("unpin") end)
+        opt(4,"Return reminders to the right","Reset",function() PersonalAuras.command("reset") end)
         local keys={"shift","ctrl","alt","locked"}
         local keyNames={shift="Shift + drag",ctrl="Ctrl + drag",alt="Alt + drag",locked="Locked"}
-        local moveKey=DuoSuppliesDB.moveKey or "shift"
+        local moveKey=personalDB().moveKey or "shift"
         opt(5,"Move with modifier",keyNames[moveKey] or "Shift + drag",function()
             for i,key in ipairs(keys) do
-                if key==moveKey then DuoSupplies.command("move "..keys[i%#keys+1]) return end
+                if key==moveKey then PersonalAuras.command("move "..keys[i%#keys+1]) return end
             end
         end)
         local roles={"agility","melee","caster","heal","tank"}
-        opt(6,"Food priority",DuoSuppliesDB.role.."   >",function()
+        opt(6,"Food priority",personalDB().role.."   >",function()
             for i,role in ipairs(roles) do
-                if role==DuoSuppliesDB.role then DuoSupplies.command("role "..roles[i%#roles+1]) return end
+                if role==personalDB().role then PersonalAuras.command("role "..roles[i%#roles+1]) return end
             end
         end)
         local clickModes={"alt","ctrl","shift","direct","off"}
         local clickNames={alt="Alt + click",ctrl="Ctrl + click",shift="Shift + click",direct="Always clickable",off="Display only"}
-        local clickKey=DuoSuppliesDB.clickKey or "alt"
+        local clickKey=personalDB().clickKey or "alt"
         opt(7,"Interact with buff reminders",clickNames[clickKey] or "Alt + click",function()
             for i,key in ipairs(clickModes) do
-                if key==clickKey then DuoSupplies.command("click "..clickModes[i%#clickModes+1]) return end
+                if key==clickKey then PersonalAuras.command("click "..clickModes[i%#clickModes+1]) return end
             end
         end)
-        if DuoSupplies.settings then opt(8,"Choose items and buff groups","Configure",openSupplies) end
+        if PersonalAuras.settings then opt(8,"Choose items and buff groups","Configure",openSupplies) end
     elseif current==2 then
         hint:SetText("Reminders hide in combat. An amber countdown warns before expiry. Set the warning to zero for missing buffs only.")
         toggle(1,"Show buff reminders","buffs")
@@ -330,58 +334,58 @@ render=function()
         opt(9,"Party settings   2 / 2","Back to party",function() page=1 end)
     elseif current==10 then
         hint:SetText("Timers require a readable effect. Hidden or removed effects disappear.")
-        local offset=DuoDots and DuoDots.panels and 2 or 1
+        local offset=EnemyAuras and EnemyAuras.panels and 2 or 1
         local pages=offset+math.ceil(#A.cdList/8)
         page=math.min(page,pages)
         if page==1 then toggle(8,"Cooldown bar","cooldowns")
         else hint:SetText("Choose which active cooldowns to show. Soulstone and Healthstone track item use. A gold ~ means estimated time.") end
-        if page==1 and DuoDots and DuoDots.panels then
+        if page==1 and EnemyAuras and EnemyAuras.panels then
             hint:SetText("Drag the combined enemy tracker. Use /duodots debug to check active effects.")
-            opt(1,"Show the side panel",not DuoDotsDB.off,function() DuoDots.command(DuoDotsDB.off and "on" or "off") end)
-            local hidden=DuoDotsDB.disabled or {}
+            opt(1,"Show the side panel",not enemyDB().off,function() EnemyAuras.command(enemyDB().off and "on" or "off") end)
+            local hidden=enemyDB().disabled or {}
             for i,k in ipairs({"damage","control","debuffs"}) do
                 local section=k
                 opt(i+1,({"Damage over time","Stuns and crowd control","Other debuffs"})[i],
-                    not hidden[k] and (k=="damage" or not DuoDotsDB.only),function()
-                        local off=hidden[section] or section~="damage" and DuoDotsDB.only
-                        DuoDots.command(section..(off and " on" or " off"))
+                    not hidden[k] and (k=="damage" or not enemyDB().only),function()
+                        local off=hidden[section] or section~="damage" and enemyDB().only
+                        EnemyAuras.command(section..(off and " on" or " off"))
                     end)
             end
-            if DuoDots.confirmedOnly then
-                opt(5,"Confirmed effects only","Diagnostics",function() DuoDots.command("debug") end)
+            if EnemyAuras.confirmedOnly then
+                opt(5,"Confirmed effects only","Diagnostics",function() EnemyAuras.command("debug") end)
             else
-                opt(5,"Estimate unconfirmed casts (can miss)",not DuoDotsDB.noEst,function() DuoDots.command("estimate") end)
+                opt(5,"Estimate unconfirmed casts (can miss)",not enemyDB().noEst,function() EnemyAuras.command("estimate") end)
             end
-            opt(6,"Drag enemy tracker",DuoDotsDB.move or false,function() DuoDots.command("move") end)
-            opt(7,"Return tracker to the right","Reset",function() DuoDots.command("reset") end)
-            opt(9,"Likely lethal prediction",not DuoDotsDB.noPrediction,function() DuoDots.command(DuoDotsDB.noPrediction and "prediction on" or "prediction off") end)
-        elseif DuoDots and (page==1 or page==2 and offset==2) then
+            opt(6,"Drag enemy tracker",enemyDB().move or false,function() EnemyAuras.command("move") end)
+            opt(7,"Return tracker to the right","Reset",function() EnemyAuras.command("reset") end)
+            opt(9,"Likely lethal prediction",not enemyDB().noPrediction,function() EnemyAuras.command(enemyDB().noPrediction and "prediction on" or "prediction off") end)
+        elseif EnemyAuras and (page==1 or page==2 and offset==2) then
             hint:SetText("Teal target, gold mouseover and purple focus indicators. Icon size applies after /reload.")
             if offset==2 then
-                opt(1,"Icon size (reload)",DuoDotsDB.iconSize or 22,function(j)
-                    DuoDots.command("size "..math.max(16,math.min(32,(DuoDotsDB.iconSize or 22)+j*2)))
+                opt(1,"Icon size (reload)",enemyDB().iconSize or 22,function(j)
+                    EnemyAuras.command("size "..math.max(16,math.min(32,(enemyDB().iconSize or 22)+j*2)))
                 end,true)
                 for i,v in ipairs({{"Target crosshair","target","noTarget"},{"Mouseover highlight","hover","noHover"},
                     {"Focus diamond","focus","noFocus"},{"Number matching names","ids","noIds"}}) do
                     local cmd=v[2]
-                    opt(i+1,v[1],not DuoDotsDB[v[3]],function() DuoDots.command(cmd) end)
+                    opt(i+1,v[1],not enemyDB()[v[3]],function() EnemyAuras.command(cmd) end)
                 end
             else
-                opt(1,"Show side panel",not DuoDotsDB.off,function() DuoDots.command(DuoDotsDB.off and "on" or "off") end)
-                opt(2,"Damage effects only",DuoDotsDB.only or false,function() DuoDots.command("only") end)
-                opt(3,"Estimate from casts",not DuoDotsDB.noEst,function() DuoDots.command("estimate") end)
-                opt(4,"Drag the panel",DuoDotsDB.move or false,function() DuoDots.command("move") end)
-                opt(5,"Mouseover highlight",not DuoDotsDB.noHover,function() DuoDots.command("hover") end)
+                opt(1,"Show side panel",not enemyDB().off,function() EnemyAuras.command(enemyDB().off and "on" or "off") end)
+                opt(2,"Damage effects only",enemyDB().only or false,function() EnemyAuras.command("only") end)
+                opt(3,"Estimate from casts",not enemyDB().noEst,function() EnemyAuras.command("estimate") end)
+                opt(4,"Drag the panel",enemyDB().move or false,function() EnemyAuras.command("move") end)
+                opt(5,"Mouseover highlight",not enemyDB().noHover,function() EnemyAuras.command("hover") end)
             end
-            local flash=DuoDotsDB.flash or 3
+            local flash=enemyDB().flash or 3
             opt(6,"Expiry warning (/reload native)",flash>0 and flash.."s   >" or "Off   >",function()
-                DuoDots.command("flash "..(flash==0 and "2" or flash==2 and "3" or flash==3 and "5" or "off"))
+                EnemyAuras.command("flash "..(flash==0 and "2" or flash==2 and "3" or flash==3 and "5" or "off"))
             end)
-            opt(7,"Max effects per category",DuoDotsDB.rows or 14,function(j)
-                DuoDots.command("rows "..math.max(1,math.min(40,(DuoDotsDB.rows or 14)+j)))
+            opt(7,"Max effects per category",enemyDB().rows or 14,function(j)
+                EnemyAuras.command("rows "..math.max(1,math.min(40,(enemyDB().rows or 14)+j)))
             end,true)
         elseif page==1 and not A.pointsClass then
-            hint:SetText("Enable Duo Dots for multi-target timers. Next page shows your class cooldowns.")
+            hint:SetText("Enable Duo Auras for multi-target timers. Next page shows your class cooldowns.")
         elseif page==1 then
             toggle(1,"Side panel for bleeds","bleeds")
             opt(2,"Only confirmed effects","Always on",function() end)
@@ -477,7 +481,7 @@ function A.command(msg)
     if k=="forecast" then A.message(A.forecastStatus()) return end
     if k=="debug" then
         A.message(A.forecastStatus())
-        A.message("7.6.8 beta 1   "..A.db.mode.."   "..A.db.side)
+        A.message("7.6.9 beta 1   "..A.db.mode.."   "..A.db.side)
         local state,value=A.shieldStatus()
         A.message("Absorbs: "..state..(value and " | "..value or ""))
         A.message(A.shieldDebug())

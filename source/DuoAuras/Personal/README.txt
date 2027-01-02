@@ -1,3 +1,5 @@
+R43: this component is now part of Duo Auras. Use the bundle's README and START-HERE-R43 for current installation and combat behaviour. Earlier release notes below are historical.
+
 NEW IN R42 (1.6.5-beta1)
 Combat personal buff reminders now try exact learned and last-observed
 aura spell IDs as well as names. Readable helpful UNIT_AURA updates can
@@ -25,8 +27,8 @@ bound; if applied before login the warning may be shorter. Unknown or
 permanent aura durations do not generate speculative early warnings.
 The same readable-timer logic runs in combat. R40 secure personal class
 buff modifier clicks are unchanged; consumable reminders are advisory
-in combat. /duosupplies early 0-300 sets the maximum in seconds (0 off);
- /duosupplies early on restores the default 120s cap.
+in combat. /duoauras personal early 0-300 sets the maximum in seconds (0 off);
+ /duoauras personal early on restores the default 120s cap.
 No save reset. Mocked client tests passed; live confirmation needed.
 
 NEW IN R40 (1.6.3-beta1)
@@ -51,14 +53,14 @@ key. Direct/off modes and unavailable visibility drivers retain non-clickable
 warnings in combat. Other consumable warnings remain advisory. Private
 aura data may retain a question mark; clicking is always the player's
 decision. Normal spell range, GCD, form, mana and reagents still apply.
-Use /duosupplies combat outside combat to list the prepared spell names
+Use /duoauras personal combat outside combat to list the prepared spell names
 and report driver availability. No saved settings reset. Tested using a
 mocked secure visibility driver; live WoW Forever verification is needed.
 
 NEW IN R36 (1.6.2-beta1)
 Non-clickable combat reminder mirror. Maintained class buffs update when aura data is readable; ? means last known missing or an inventory snapshot. Secure item/spell actions and menus remain outside combat only. Existing positions, filters, collapse and item preferences are unchanged.
 
-DUO SUPPLIES   |   1.6.5-beta1   |   WoW Forever   |   /duosupplies
+DUO AURAS — PERSONAL BUFFS   |   1.6.5-beta1   |   WoW Forever   |   /duoauras personal
 
 Short global and wand recovery timers no longer shade reminder icons.
 
@@ -71,7 +73,7 @@ Ordinary mouse presses pass through the toggle. Favourites, hidden
 groups and item choices are preserved. The list starts expanded on
 login or reload. Like the reminder icons, the toggle hides in combat.
 
-QUICK BUFFS AND SCROLLS   /duosupplies
+QUICK BUFFS AND SCROLLS   /duoauras personal
 Outside combat, hold Alt and left-click the first quick buff. After each
 successful buff, click the same spot again. Wait for the game to update
 and respect cooldowns. Each action needs a click. If several options
@@ -90,7 +92,7 @@ blocks it. Alt + right-click a reminder to hide its group. Restore in
 Groups. Clear learned items forgets learned choices without deleting
 other settings. If the game hides item or aura data, select it manually.
 
-PETS AND STONES   /duosupplies
+PETS AND STONES   /duoauras personal
 Out of combat, Alt + left-click Pet, then click a learned demon to
 summon it and remember it on this character. With no live pet, the next
 Alt + left-click summons your saved choice. With a live pet, it opens
@@ -104,11 +106,11 @@ Create Healthstone and Create Soulstone check your bags separately.
 An active Soulstone hides Use Soulstone on yourself. You can still see
 Create Soulstone if your bags are empty. An amber timer means wait.
 Alt-click Use Soulstone to protect yourself. Use bags for an ally.
-To check a missing reminder out of combat, type /duosupplies stones.
-If you trained the spells, /duosupplies stones on re-enables stone
+To check a missing reminder out of combat, type /duoauras personal stones.
+If you trained the spells, /duoauras personal stones on re-enables stone
 reminders and allows a level-based fallback for undetected ranks.
-This cannot teach a spell. /duosupplies stones auto ends the fallback.
-To change individual reminders, open Spells and Groups in /duosupplies.
+This cannot teach a spell. /duoauras personal stones auto ends the fallback.
+To change individual reminders, open Spells and Groups in /duoauras personal.
 
 ROGUE POISONS
 Outside combat, hold Alt and click Main hand or Off hand. Pick a poison
@@ -117,10 +119,10 @@ Swap main hand and Swap off hand. Use your chosen key if you changed Alt.
 Direct mode keeps the swap buttons visible. Display only disables swaps.
 A star marks the last pick for that hand. Other eligible poisons remain
 available. Use the mouse wheel for more than eight choices. Filters,
-stock and level still apply. /duosupplies poisons on enables all previously
+stock and level still apply. /duoauras personal poisons on enables all previously
 seen poisons and both hands without changing your other filters.
 
-BUFF REMINDERS   /duosupplies
+BUFF REMINDERS   /duoauras personal
 Real Well Fed is required to hide food reminders. Temporary Food and
 Nutritious Food eating effects do not count. Eat at least ten seconds;
 if interrupted, the reminder remains when suitable stock is available.
@@ -146,7 +148,7 @@ Weapon coatings still ask you to confirm a choice for the indicated hand.
 Alt + right-click a reminder to hide its whole group. Unhide groups
 restores those groups. Reset filters also clears favourites and exclusions.
 Shift + drag moves the reminders. Ordinary clicks pass through by default.
-For role selection use /duosupplies role caster, heal, tank, agility or melee.
+For role selection use /duoauras personal role caster, heal, tank, agility or melee.
 
 Auto highlights a suggested item. Saved means you chose an option from
 a menu. Refill means a remembered choice is out of stock. The list keeps
@@ -170,22 +172,22 @@ you. Apply it to a teammate from your bags. Choices still require the
 correct form, reagents, cooldowns and permissions. Rogues get separate
 main and off-hand reminders. These controls hide in combat.
 
- /duosupplies role agility     Other roles are melee, tank, heal and caster
- /duosupplies settings         Choose items and buff groups
- /duosupplies restore          Restore Suggested and clear choices
- /duosupplies unpin            Clear favourite choices
- /duosupplies reset            Reset position
- /duosupplies click alt        Hold Alt to interact (default)
- /duosupplies click ctrl       Hold Ctrl to interact
- /duosupplies click shift      Hold Shift to interact
- /duosupplies click direct     Normal clickable icons
- /duosupplies click off        Display only (movement separate)
- /duosupplies move shift       Hold Shift to move (default)
- /duosupplies move ctrl        Hold Ctrl instead
- /duosupplies move alt         Hold Alt instead
- /duosupplies move locked      Disable dragging
- /duosupplies off              Disable reminders
- /duosupplies on               Enable reminders
+ /duoauras personal role agility     Other roles are melee, tank, heal and caster
+ /duoauras personal settings         Choose items and buff groups
+ /duoauras personal restore          Restore Suggested and clear choices
+ /duoauras personal unpin            Clear favourite choices
+ /duoauras personal reset            Reset position
+ /duoauras personal click alt        Hold Alt to interact (default)
+ /duoauras personal click ctrl       Hold Ctrl to interact
+ /duoauras personal click shift      Hold Shift to interact
+ /duoauras personal click direct     Normal clickable icons
+ /duoauras personal click off        Display only (movement separate)
+ /duoauras personal move shift       Hold Shift to move (default)
+ /duoauras personal move ctrl        Hold Ctrl instead
+ /duoauras personal move alt         Hold Alt instead
+ /duoauras personal move locked      Disable dragging
+ /duoauras personal off              Disable reminders
+ /duoauras personal on               Enable reminders
 
 Duo HUD hands its reminders over to this addon. Disable Duo
 Supplies on the character screen to restore the original reminder style.

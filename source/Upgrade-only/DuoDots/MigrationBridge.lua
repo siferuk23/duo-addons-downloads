@@ -1,0 +1,2 @@
+-- Intentional no-op: the client loads this addon's old SavedVariables.
+-- Duo Auras imports a copy at its ADDON_LOADED event. No UI, binding or action.

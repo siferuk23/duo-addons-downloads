@@ -1,4 +1,6 @@
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.personal if not M then return end end
 -- Independent consumable coverage. Food, flasks and temporary weapon
 -- enchants are different families from scrolls/elixirs; no arbitrary
 -- "other" group that causes unrelated elixirs to satisfy one another.
@@ -110,6 +112,16 @@ end
 function E.conflicts(used,families)
     for _,f in ipairs(families or {}) do
         if used[f] and (f~="critical strike" or #families==1) then return true end
+    end
+    return false
+end
+function E.restOnly(text)
+    if type(text)~="string" then return false end
+    local n=norm(text)
+    for _,phrase in ipairs({"seated","sitting","sit down","out of combat","outside combat","not in combat",
+        "cannot be used in combat","can't be used in combat","cannot use in combat",
+        "cannot be used while in combat","can't be used while in combat"}) do
+        if contains(n,phrase) then return true end
     end
     return false
 end

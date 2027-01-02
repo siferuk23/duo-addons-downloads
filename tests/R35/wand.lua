@@ -31,7 +31,7 @@ C_Item={GetItemCooldown=function(id) if items[id] then return items[id],items.le
 local food={id=2}
 local function loadAddon()
  assert(loadfile("DuoHUD/Cooldowns.lua"))("DuoHUD",A)
- assert(loadfile("DuoSupplies/Cooldowns.lua"))("DuoSupplies",M)
+ assert(loadfile("DuoAuras/Personal/Cooldowns.lua"))("DuoSupplies",M)
  A.cooldownBook()
 end
 local function scan()

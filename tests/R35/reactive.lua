@@ -261,7 +261,11 @@ local tips={
  [700004]="Use: Heals 66 damage over 6 sec.",
  [700005]="Use: Imbues your weapon with frost damage."
 }
-C_TooltipInfo.GetItemByID=function(id) return {lines={{leftText=tips[id]}}} end
+C_TooltipInfo.GetItemByID=function(id)
+ local lines={{leftText=tips[id]}}
+ if id==700003 then lines[2]={leftText="Cannot be used while in combat"} end
+ return {lines=lines}
+end
 local aura,channel={},nil
 C_UnitAuras={GetAuraDataBySpellName=function(_,n) return aura[n] and {} or nil end}
 function UnitChannelInfo() return channel end
@@ -282,9 +286,13 @@ assert(R.selected[extraScroll] and not R.selected[scroll])
 assert(R.selected[water] and not R.selected[evocation])
 assert(alert("Mana Agate") and alert("Minor Mana Potion") and alert("Conjured Water"))
 for _,e in ipairs(R.plan) do assert(e.name~="Scroll of Imbue Frost") end
+setCombat(true) A.reactiveUpdate()
+assert(not R.selected[extraScroll] and not R.selected[scroll] and not R.selected[water])
+setCombat(false) A.reactiveUpdate()
+assert(R.selected[extraScroll])
 stock[700003]=0 A.reactiveUpdate();assert(R.selected[scroll])
 setCombat(true) A.reactiveUpdate()
-assert(alert("Scroll of Minor Evocation") and alert("Minor Mana Potion") and not alert("Conjured Water"))
+assert(not alert("Scroll of Minor Evocation") and alert("Minor Mana Potion") and not alert("Conjured Water"))
 usable[3385]=true A.reactiveUpdate(); assert(R.selected[lesser] and not R.selected[minor])
 -- GCD/inventory usability can change without a bag scan.
 usable[3385]=false clock[3385]={now,120}; A.reactiveUpdate()
@@ -321,7 +329,7 @@ for _,f in ipairs(R.sideAlerts) do if f.shown and f.alpha==token then foundAlpha
 assert(foundAlpha)
 UnitPower,UnitPowerMax=savedPower,savedMax
 noDock()
-print("PASS R34 retained: Mage scroll ID, mana potions and gems uncached, rank fallback, 30% threshold, drinking/eating, combat gating, cooldown, active channel, opaque mana curve")
+print("PASS R34 retained / R43 rest-only gating: Mage scroll ID, mana potions and gems uncached, rank fallback, 30% threshold, drinking/eating, combat gating, cooldown, active channel, opaque mana curve")
 
 
 -- R35: real production click setup and secure state snippet under mock
@@ -363,7 +371,7 @@ setCombat(true)
 noClicks()
 A.reactiveUpdate()
 assert(writes==before,"attempted protected write in combat")
-assert(alert("Scroll of Minor Evocation"))
+assert(not alert("Scroll of Minor Evocation"))
 setCombat(false)
 noClicks() -- secure exit itself cannot resurrect stale clickable actions
 A.reactiveUpdate()

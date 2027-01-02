@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Duo Auras — legacy personal settings (temporary)
+## Version: 1.0.0
+## Notes: Only imports previous per-character settings; no reminder UI. Remove after migrating all characters.
+## SavedVariablesPerCharacter: DuoSuppliesDB
+MigrationBridge.lua

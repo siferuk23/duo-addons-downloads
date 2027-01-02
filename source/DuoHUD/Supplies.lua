@@ -1,3 +1,4 @@
+local PersonalAuras=(DuoAuras and DuoAuras.personal) or DuoSupplies
 local _,A=...
 if not A.active then return end
 local f=A.module("buff",300,64,"Missing buffs")
@@ -230,7 +231,7 @@ function A.extraOn(k)
     return v
 end
 function A.buffs()
-    if DuoSupplies and not A.demo then f:Hide() return end
+    if PersonalAuras and not A.demo then f:Hide() return end
     if not A.enabled("buffs") or (not A.demo and (A.busy() or A.quiet() or (A.pvp and A.db.pvpQuiet))) then f:Hide() return end
     if not A.call("Buffs",draw) then f:Hide() end
 end

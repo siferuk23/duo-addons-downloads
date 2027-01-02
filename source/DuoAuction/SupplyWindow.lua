@@ -140,7 +140,7 @@ local function itemTip(b)
     local ok=pcall(function()
         GameTooltip:SetOwner(b,"ANCHOR_LEFT")
         GameTooltip:SetHyperlink(r.link or ("item:"..r.id))
-        GameTooltip:AddLine("Duo Supplies",.45,.93,.80)
+        GameTooltip:AddLine("Duo Auction • Supplies",.45,.93,.80)
         GameTooltip:AddLine("Required level: "..(r.req or "?").."  /  Estimated role score: "..string.format("%.1f",r.score or 0),.8,.88,.95)
         if r.families then GameTooltip:AddLine("Effect groups  /  "..table.concat(r.families,", "),.45,.93,.8,true) end
         if r.category=="Enchant" then

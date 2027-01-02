@@ -7,8 +7,8 @@ C_UnitAuras={GetAuraDataByIndex=function(_,i) return auras[i] end,GetAuraDataByS
 end}
 local secret=false
 C_Secrets={ShouldAurasBeSecret=function() return secret end}
-assert(loadfile("DuoSupplies/Effects.lua"))("DuoSupplies",M)
-assert(loadfile("DuoSupplies/CombatHints.lua"))("DuoSupplies",M)
+assert(loadfile("DuoAuras/Personal/Effects.lua"))("DuoSupplies",M)
+assert(loadfile("DuoAuras/Personal/CombatHints.lua"))("DuoSupplies",M)
 local function spell(name,id) return {name=name,id=id,spell=true,icon=id} end
 local frost,ice,mage,ai,ab=spell("Frost Armor",168),spell("Ice Armor",7302),spell("Mage Armor",6117),spell("Arcane Intellect",1459),spell("Arcane Brilliance",23028)
 local armour={key="Armour",name="Armour",auraNames={"Mage Armor","Ice Armor","Frost Armor"},list={mage,ice,frost},activeName="Frost Armor",lastMissing=false}

@@ -1,7 +1,9 @@
 -- Compact native tracker: a single engine-owned AuraContainer per enemy.
 -- Never inspect protected AuraButtons/counts. Group colours are fixed at
 -- initialization; the engine decides which of our personal auras exist.
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.enemy if not M then return end end
 local legacy={}
 for _,k in ipairs({"nativeInit","nativeOptions","nativeRefresh","nativeSetMode","nativeWidth","nativeActive","nativePlace","nativeStatus","syncPlates","dropPlate","usesPlate"}) do legacy[k]=M[k] end
 local groups={

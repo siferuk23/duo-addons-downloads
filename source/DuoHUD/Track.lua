@@ -1,3 +1,4 @@
+local EnemyAuras=(DuoAuras and DuoAuras.enemy) or DuoDots
 local _,A=...
 if not A.active then return end
 local stock=A.module("supply",24,24,"Reagents")
@@ -659,7 +660,7 @@ local function showRow(i,e,now,duplicate)
 end
 function A.track()
     if not A.call("Cooldowns",cooldowns) then cd:Hide() end
-    if not A.pointsClass or (DuoDots and (DuoDots.setHudMode or not A.demo)) or not A.enabled("bleeds") or (not A.demo and A.quiet()) then A.clearDots() return end
+    if not A.pointsClass or (EnemyAuras and (EnemyAuras.setHudMode or not A.demo)) or not A.enabled("bleeds") or (not A.demo and A.quiet()) then A.clearDots() return end
     local now=GetTime()
     local list,names={},{}
     if A.demo then

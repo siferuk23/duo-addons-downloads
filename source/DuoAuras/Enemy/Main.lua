@@ -1,6 +1,8 @@
 -- Timed personal debuffs on real unit tokens. No combat log required.
-local _,M=...
-DuoDots=M
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.enemy if not M then return end end
+if not B.isAuraBundle then DuoDots=M end
 local events=CreateFrame("Frame")
 local pane=CreateFrame("Frame",nil,UIParent)
 pane:SetSize(230,24) pane:SetClampedToScreen(true) pane:SetMovable(true)
@@ -471,13 +473,13 @@ local function command(s)
     if cmd=="native" and (arg=="on" or arg=="off") then
         d.nativeOff=arg=="off"
         update()
-        print("Duo Dots target display",M.nativeStatus and M.nativeStatus() or "unavailable")
+        print("Duo Auras enemy tracker target display",M.nativeStatus and M.nativeStatus() or "unavailable")
         return
     elseif cmd=="debug" then
-        if d.off then print("Duo Dots 2.2.0 disabled. Use /duodots on.") return end
+        if d.off then print("Duo Auras 1.0.0 disabled. Use /duoauras enemy on.") return end
         update()
         local class=UnitClass and select(2,UnitClass("player")) or "unknown"
-        print("Duo Dots 2.2.0 | "..(safe(class) or "unknown").." | native target",M.nativeStatus and M.nativeStatus() or "unavailable")
+        print("Duo Auras 1.0.0 | "..(safe(class) or "unknown").." | native target",M.nativeStatus and M.nativeStatus() or "unavailable")
         print("Damage",not d.disabled.damage and "on" or "off","| Control",not d.only and not d.disabled.control and "on" or "off","| Debuffs",not d.only and not d.disabled.debuffs and "on" or "off")
         if M.compactError then print("Compact fallback:",M.compactError) end
         print("Native duration strip",M.durationBarBound and "bound" or M.durationBarUnsupported and "unavailable" or "not initialized")
@@ -498,22 +500,22 @@ local function command(s)
         update() return
     elseif cmd=="prediction" then
         if arg=="on" or arg=="off" then d.noPrediction=arg=="off" else d.noPrediction=not d.noPrediction end
-        print("Duo Dots: likely-lethal estimate",d.noPrediction and "off" or "on (public data only)")
+        print("Duo Auras enemy tracker: likely-lethal estimate",d.noPrediction and "off" or "on (public data only)")
     elseif cmd=="style" then
-        print("Duo Dots uses the compact enemy layout. /duodots size 16-32 adjusts icons after reload.")
+        print("Duo Auras enemy tracker uses the compact enemy layout. /duoauras enemy size 16-32 adjusts icons after reload.")
         return
     elseif cmd=="size" then
         local n=tonumber(arg)
-        if not n then print("Duo Dots icon size:",d.iconSize," | /duodots size 16-32") return end
+        if not n then print("Duo Auras enemy tracker icon size:",d.iconSize," | /duoauras enemy size 16-32") return end
         d.iconSize=math.max(16,math.min(32,math.floor(n)))
-        print("Duo Dots: icon size saved. Type /reload outside combat to apply it.")
+        print("Duo Auras enemy tracker: icon size saved. Type /reload outside combat to apply it.")
         return
     elseif cmd=="flash" then
         d.flash=arg=="off" and 0 or math.min(10,math.max(0,tonumber(arg) or 3))
-        print("Duo Dots warning",d.flash==0 and "off" or d.flash.."s","| /reload applies native text colour")
+        print("Duo Auras enemy tracker warning",d.flash==0 and "off" or d.flash.."s","| /reload applies native text colour")
         return
     elseif cmd=="move" then
-        if M.hudMode=="move" then print("Duo Dots: finish shared layout with /duohud lock.") return end
+        if M.hudMode=="move" then print("Duo Auras enemy tracker: finish shared layout with /duohud lock.") return end
         if dragging then stopDrag() end
         d.move=not d.move
     elseif cmd=="off" or cmd=="on" then d.off=cmd=="off"
@@ -521,7 +523,7 @@ local function command(s)
     elseif cmd=="rows" then d.rows=math.min(40,math.max(1,math.floor(tonumber(arg) or 14)))
     elseif cmd=="only" then d.only=not d.only
     elseif cmd=="estimate" then
-        print("Duo Dots uses confirmed effects only. Cast estimates are disabled.")
+        print("Duo Auras enemy tracker uses confirmed effects only. Cast estimates are disabled.")
         return
     elseif cmd=="hide" or cmd=="show" then d.hide[keyFor(arg)]=cmd=="hide" or nil
     elseif cmd=="add" then
@@ -532,13 +534,14 @@ local function command(s)
             d.add[key]=true d.customNames[key]=name d.hide[key]=nil
             rebuild()
         end
-    else print("/duodots on, off, move, reset, rows 14, size 16-32, hover/target/focus/ids on/off, flash 3/off, damage/control/debuffs on/off, only, debug, hide/show NAME, add NAME") return end
+    else print("/duoauras enemy on, off, move, reset, rows 14, size 16-32, hover/target/focus/ids on/off, flash 3/off, damage/control/debuffs on/off, only, debug, hide/show NAME, add NAME") return end
     if M.nativeOptions and (cmd=="rows" or cmd=="hide" or cmd=="show" or cmd=="add" or cmd=="damage" or cmd=="control" or cmd=="debuffs" or cmd=="only") then M.nativeOptions() end
     if cmd=="off" or cmd=="only" or cmd=="add" then seen={} end
     update()
-    print("Duo Dots",d.off and "off" or d.only and "damage effects" or "all timed debuffs","confirmed only")
+    print("Duo Auras enemy tracker",d.off and "off" or d.only and "damage effects" or "all timed debuffs","confirmed only")
 end
 M.command=command
+function M.settingsData() return d end
 function M.setHudMode(mode)
     if dragging then stopDrag() end
     M.hudMode=(mode=="move" or mode=="test") and mode or nil
@@ -549,7 +552,7 @@ function M.setHudMode(mode)
 end
 local function event(_,e,u,id,spell)
     if e=="PLAYER_LOGIN" then
-        DuoDotsDB=DuoDotsDB or {hide={},add={}} d=DuoDotsDB d.move=false
+        if M.saved then d=M.saved() else DuoDotsDB=DuoDotsDB or {hide={},add={}} d=DuoDotsDB end d.move=false
         d.hide=d.hide or {} d.add=d.add or {} d.customNames=d.customNames or {} d.flash=tonumber(d.flash) or 3
         for old,new in pairs(aliases) do
             for _,t in ipairs({d.hide,d.add}) do

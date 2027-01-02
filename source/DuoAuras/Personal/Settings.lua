@@ -1,6 +1,8 @@
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.personal if not M then return end end
 local E=M.effects
-local frame=CreateFrame("Frame","DuoSuppliesSettings",UIParent)
+local frame=CreateFrame("Frame","DuoAurasPersonalSettings",UIParent)
 frame:SetSize(426,534) frame:SetPoint("CENTER",UIParent,"CENTER",0,0)
 frame:SetFrameStrata("HIGH") frame:SetClampedToScreen(true)
 frame:EnableMouse(true) frame:SetMovable(true) frame:RegisterForDrag("LeftButton")
@@ -26,7 +28,7 @@ local function active(b,on)
     if on then b.bg:SetColorTexture(.10,.30,.29,1) b.txt:SetTextColor(.48,.98,.82)
     else b.bg:SetColorTexture(.11,.18,.25,1) b.txt:SetTextColor(.88,.91,.96) end
 end
-local title=text(frame,16,12,344,27,"Duo Supplies")
+local title=text(frame,16,12,344,27,"Duo Auras • Personal buffs")
 title:SetFont(STANDARD_TEXT_FONT,18,"")
 button(frame,386,10,28,28,"X",function() frame:Hide() end)
 local hint=text(frame,16,46,394,26,"Choose what should appear as missing. Bag items only.",true)
@@ -159,7 +161,7 @@ function M.updateSettings()
     else hint:SetText("New bag items are enabled unless you switch them off.") end
 end
 function M.settings()
-    if InCombatLockdown() then return print("Open supply settings outside combat.") end
+    if InCombatLockdown() then return print("Open personal buff settings outside combat.") end
     if not M.settingsData() then return end
     if frame:IsShown() then frame:Hide() return end
     view="Items" page=1 search:SetText("") frame:Show() search:ClearFocus()
@@ -167,4 +169,4 @@ function M.settings()
 end
 function M.hideSettings() frame:Hide() end
 frame:Hide()
-if UISpecialFrames then table.insert(UISpecialFrames,"DuoSuppliesSettings") end
+if UISpecialFrames then table.insert(UISpecialFrames,"DuoAurasPersonalSettings") end

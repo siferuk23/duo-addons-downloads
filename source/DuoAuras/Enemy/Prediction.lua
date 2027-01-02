@@ -1,5 +1,7 @@
 -- Advisory, deliberately fail-closed. Never reconstruct private combat data.
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.enemy if not M then return end end
 local function read(v)
     if issecretvalue and issecretvalue(v) then return nil end
     return v

@@ -1,5 +1,7 @@
-local _,M=...
-DuoSupplies=M
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.personal if not M then return end end
+if not B.isAuraBundle then DuoSupplies=M end
 local E=M.effects
 local frame=CreateFrame("Frame")
 local pane=CreateFrame("Frame",nil,UIParent,"SecureHandlerStateTemplate")
@@ -124,11 +126,11 @@ toggle:EnableMouse(false)
 toggle:Hide()
 local toggleFace=toggle:CreateTexture(nil,"BACKGROUND")
 toggleFace:SetAllPoints()
-toggleFace:SetTexture("Interface\\AddOns\\DuoSupplies\\Disk.tga")
+toggleFace:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Disk.tga")
 toggleFace:SetVertexColor(.065,.12,.15,.96)
 local toggleRim=toggle:CreateTexture(nil,"ARTWORK")
 toggleRim:SetAllPoints()
-toggleRim:SetTexture("Interface\\AddOns\\DuoSupplies\\Rim.tga")
+toggleRim:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Rim.tga")
 local toggleText=toggle:CreateFontString(nil,"OVERLAY","GameFontNormal")
 toggleText:SetAllPoints()
 local function updateToggleLook()
@@ -226,7 +228,7 @@ local function cooldownWidgets(b,choice)
         b.cdShade:SetColorTexture(.01,.02,.03,.73)
     else
         -- Art already has circular alpha: no square shadow over round icons.
-        b.cdShade:SetTexture("Interface\\AddOns\\DuoSupplies\\Disk.tga")
+        b.cdShade:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Disk.tga")
         b.cdShade:SetVertexColor(.01,.02,.03,.68)
     end
     b.cdShade:Hide()
@@ -269,10 +271,10 @@ local function combatBuffButton(i)
     b:RegisterForClicks("AnyDown","AnyUp")
     b:EnableMouse(true)
     b.pic=b:CreateTexture(nil,"ARTWORK") b.pic:SetAllPoints() b.pic:SetTexCoord(.08,.92,.08,.92)
-    local mask=b:CreateMaskTexture() mask:SetAllPoints() mask:SetTexture("Interface\\AddOns\\DuoSupplies\\Disk.tga")
+    local mask=b:CreateMaskTexture() mask:SetAllPoints() mask:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Disk.tga")
     b.pic:AddMaskTexture(mask)
     b.rim=b:CreateTexture(nil,"OVERLAY") b.rim:SetAllPoints()
-    b.rim:SetTexture("Interface\\AddOns\\DuoSupplies\\Rim.tga") b.rim:SetVertexColor(.49,.95,.8)
+    b.rim:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Rim.tga") b.rim:SetVertexColor(.49,.95,.8)
     b.txt=label(b,29,-6,170)
     -- Only texture/font values change during combat; the secure button,
     -- hit region and action stay where they were prepared.
@@ -417,9 +419,9 @@ local function icon(i)
     local b=CreateFrame("Button",nil,pane,"SecureActionButtonTemplate") icons[i]=b
     b:SetSize(25,25) b:SetPoint("TOP",0,-headerSpace-(i-1)*29-(reserve and 29 or 0))
     b.pic=b:CreateTexture(nil,"ARTWORK") b.pic:SetAllPoints() b.pic:SetTexCoord(.08,.92,.08,.92)
-    local mask=b:CreateMaskTexture() mask:SetAllPoints() mask:SetTexture("Interface\\AddOns\\DuoSupplies\\Disk.tga")
+    local mask=b:CreateMaskTexture() mask:SetAllPoints() mask:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Disk.tga")
     b.pic:AddMaskTexture(mask)
-    local rim=b:CreateTexture(nil,"OVERLAY") rim:SetAllPoints() rim:SetTexture("Interface\\AddOns\\DuoSupplies\\Rim.tga")
+    local rim=b:CreateTexture(nil,"OVERLAY") rim:SetAllPoints() rim:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Rim.tga")
     rim:SetVertexColor(.49,.95,.8)
     b.rim=rim
     b.txt=label(b,29,-6,170)
@@ -454,7 +456,7 @@ local function icon(i)
         if g.key=="Pet" and class=="WARLOCK" then
             GameTooltip:AddLine("Right-click with your interaction key to change demon. Hide in Groups.",.78,.85,.93,true)
         else
-            GameTooltip:AddLine("Right-click to hide group. Restore with /duosupplies.",.78,.85,.93,true)
+            GameTooltip:AddLine("Right-click to hide group. Restore with /duoauras personal settings.",.78,.85,.93,true)
         end
         GameTooltip:Show()
     end)
@@ -676,6 +678,7 @@ local function collect()
         local coating=n:find("weightstone") or n:find("sharpening stone") or n:find("wizard oil") or n:find("mana oil")
         if coating or (class=="ROGUE" and poison) then
             item.poison=class=="ROGUE" and poison and true or false
+            item.restOnly=true
             for hand=16,17 do
                 local l=GetInventoryItemLink("player",hand)
                 local _,_,_,loc,_,cl,sc
@@ -698,6 +701,7 @@ local function collect()
             if type(line.leftText)=="string" then words[#words+1]=line.leftText:lower() end
         end
         local body=table.concat(words," ")
+        item.restOnly=E.restOnly(body)
         local spell,sid
         if C_Item.GetItemSpell then spell,sid=C_Item.GetItemSpell(id) end
         if scroll or elixir then
@@ -723,7 +727,7 @@ local function collect()
             add(k,title:sub(1,1):upper()..title:sub(2),item,nil,"Matching active effects are hidden.")
         elseif E.byFood[n] or (sub==5 or body:find("eating")) and E.nutritious(body) then
             if n:find("drink") or (body:find("drinking") and not body:find("eating")) then return end
-            item.xp=level<60
+            item.xp=level<60 item.restOnly=true
             local dish=E.byFood[n]
             if dish then item.score=math.max(item.score,dish[1]) end
             for j,a in ipairs(roles[d.role]) do
@@ -847,17 +851,17 @@ local function command(s)
     if locked() then return print("Change supplies outside combat.") end
     if cmd=="reset" then d.x=nil d.y=nil d.top=nil position()
     elseif cmd=="move" then
-        if moveKeys[arg] then d.moveKey=arg else print("Duo Supplies movement: "..d.moveKey..". /duosupplies move shift, ctrl, alt or locked") return end
+        if moveKeys[arg] then d.moveKey=arg else print("Duo Auras personal buffs movement: "..d.moveKey..". /duoauras personal move shift, ctrl, alt or locked") return end
     elseif cmd=="click" then
-        if clickKeys[arg] then d.clickKey=arg else print("Duo Supplies click mode: "..d.clickKey..". /duosupplies click alt, ctrl, shift, direct or off") return end
+        if clickKeys[arg] then d.clickKey=arg else print("Duo Auras personal buffs click mode: "..d.clickKey..". /duoauras personal click alt, ctrl, shift, direct or off") return end
     elseif cmd=="settings" or cmd=="" then if M.settings then M.settings() return end
     elseif cmd=="early" then
         local n=tonumber(arg)
         if arg=="off" then n=0 elseif arg=="on" then n=120 end
         if n and n>=0 and n<=300 then d.renewalMax=math.floor(n)
-        else print("Duo Supplies early warning: last 10% capped at "..E.renewalLimit(d).."s. /duosupplies early 0-300 (0 = off)") return end
+        else print("Duo Auras personal buffs early warning: last 10% capped at "..E.renewalLimit(d).."s. /duoauras personal early 0-300 (0 = off)") return end
     elseif cmd=="combat" then
-        print("Duo Supplies 1.6.5 | "..(combatBuffDriver and "modifier visibility driver prepared" or "visual-only").." | "..#combatBuffs.." prepared self buffs")
+        print("Duo Auras 1.0.0 | "..(combatBuffDriver and "modifier visibility driver prepared" or "visual-only").." | "..#combatBuffs.." prepared self buffs")
         if M.lastCombatBuffError then print("Visibility driver: "..tostring(M.lastCombatBuffError)) end
         if M.lastCombatHintError then print("Combat hints: "..tostring(M.lastCombatHintError)) end
         for _,a in ipairs(combatBuffs) do print(a.modifier:upper().." + left-click: "..a.item.name.." (self)") end
@@ -869,9 +873,9 @@ local function command(s)
             for name in pairs(creationRanks) do d.spellOff[name]=nil end
             for id,v in pairs(d.catalog) do if v.stone then d.itemWatch[id]=nil end end
         elseif arg=="auto" then d.stoneOverride=nil
-        elseif arg~="" then print("/duosupplies stones [on or auto]") return end
+        elseif arg~="" then print("/duoauras personal stones [on or auto]") return end
         book=nil close() collect()
-        print("Duo Supplies 1.6.5 | "..(d.off and "supplies OFF" or "supplies on").." | personal protection "..(stoneProtected and "yes" or "no"))
+        print("Duo Auras 1.0.0 | "..(d.off and "supplies OFF" or "supplies on").." | personal protection "..(stoneProtected and "yes" or "no"))
         for _,k in ipairs({"Healthstone","Soulstone"}) do
             local t=stoneStatus[k]
             local item=t.item
@@ -882,7 +886,7 @@ local function command(s)
     elseif cmd=="learn" then
         if arg=="clear" then d.learnedUses={}
         elseif arg=="on" or arg=="off" then d.noLearn=arg=="off"
-        else print("/duosupplies learn on, off or clear") return end
+        else print("/duoauras personal learn on, off or clear") return end
         M.resetUseHistory()
     elseif cmd=="restore" then d.noLearn=nil d.learnedUses={} M.resetUseHistory() d.stoneOverride=nil d.hide={} d.itemWatch={} d.spellOff={} d.pin={} d.watchMode="suggested"
     elseif cmd=="poisons" and class=="ROGUE" and arg=="on" then
@@ -893,7 +897,7 @@ local function command(s)
     elseif cmd=="off" or cmd=="on" then
         d.off=cmd=="off"
         if not d.off then collapsed=false updateToggleLook() end
-    else print("/duosupplies settings, on, off, reset, restore, unpin, learn on/off/clear, stones, poisons on, role melee/agility/tank/caster/heal. Hold "..(d.clickKey or "alt").." to click a reminder (direct = normal clicks, off = display only). /duosupplies click alt/ctrl/shift/direct/off. /duosupplies move shift/ctrl/alt/locked. Role",d.role) return end
+    else print("/duoauras personal settings, on, off, reset, restore, unpin, learn on/off/clear, stones, poisons on, role melee/agility/tank/caster/heal. Hold "..(d.clickKey or "alt").." to click a reminder (direct = normal clicks, off = display only). /duoauras personal click alt/ctrl/shift/direct/off. /duoauras personal move shift/ctrl/alt/locked. Role",d.role) return end
     clearCombatBuffs()
     close() due=0 updateInput()
 end
@@ -906,9 +910,9 @@ local function combatIcon(i)
     b:SetSize(25,25) b:SetPoint("TOP",0,-headerSpace-(i-1)*29)
     b:EnableMouse(false)
     b.pic=b:CreateTexture(nil,"ARTWORK") b.pic:SetAllPoints() b.pic:SetTexCoord(.08,.92,.08,.92)
-    local mask=b:CreateMaskTexture() mask:SetAllPoints() mask:SetTexture("Interface\\AddOns\\DuoSupplies\\Disk.tga")
+    local mask=b:CreateMaskTexture() mask:SetAllPoints() mask:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Disk.tga")
     b.pic:AddMaskTexture(mask)
-    local rim=b:CreateTexture(nil,"OVERLAY") rim:SetAllPoints() rim:SetTexture("Interface\\AddOns\\DuoSupplies\\Rim.tga")
+    local rim=b:CreateTexture(nil,"OVERLAY") rim:SetAllPoints() rim:SetTexture("Interface\\AddOns\\DuoAuras\\Personal\\Rim.tga")
     rim:SetVertexColor(.49,.95,.8)
     b.rim=rim b.txt=label(b,29,-6,170)
     cooldownWidgets(b,false)
@@ -984,8 +988,7 @@ frame:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
     if e=="UNIT_PET" and d and not locked() then close() end
     if e=="PLAYER_LOGIN" then
         class=select(2,UnitClass("player"))
-        DuoSuppliesDB=DuoSuppliesDB or {role=defaults[class] or "melee",hide={},pin={}}
-        d=DuoSuppliesDB
+        if M.saved then d=M.saved() else DuoSuppliesDB=DuoSuppliesDB or {role=defaults[class] or "melee",hide={},pin={}} d=DuoSuppliesDB end
         -- Old positions described the first icon's top. Reserve room
         -- above it once so the existing icons keep their screen location.
         if not d.toggleHeader then

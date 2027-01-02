@@ -1,6 +1,8 @@
 -- Read the real client cooldown for the exact item/spell being displayed.
 -- In particular, different elixir effects can still share a use cooldown.
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.personal if not M then return end end
 local function readable(v)
     if not (issecretvalue and issecretvalue(v)) then return v end
 end

@@ -1,6 +1,8 @@
 -- Forever can draw an enemy's personal debuffs without exposing them to Lua.
 -- We configure the display once. Blizzard owns visibility, clock and updates.
-local _,M=...
+local _,B=...
+local M=B
+if B.isAuraBundle then M=B.enemy if not M then return end end
 local groups={
     {key="damage",label="DOT",color={.37,.96,.81}},
     {key="control",label="CC",color={1,.73,.35}},

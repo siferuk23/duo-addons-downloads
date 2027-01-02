@@ -92,6 +92,20 @@ local gemIDs={[5514]={"Mana Agate",1},[5513]={"Mana Jade",2},[8007]={"Mana Citri
 local scrollIDs={[213564]={"Scroll of Minor Evocation",1}}
 -- Explicit scroll identity plus conservative positive self-mana tooltip checks.
 -- Other Comprehension scrolls (weapon imbues, pets, etc.) are not recovery.
+-- Some items (notably the Forever Minor Evocation scroll) can have a
+-- positive restoration tooltip but are rest-only. The known ID is always
+-- gated; explicit restrictions in any readable tooltip line also count.
+local function restOnlyTip(tip)
+    if type(tip)~="string" then return false end
+    tip=tip:lower()
+    for _,phrase in ipairs({"seated","sitting","sit down","out of combat","outside combat",
+        "not in combat","cannot be used in combat","can't be used in combat",
+        "cannot use in combat","cannot be used while in combat","can't be used while in combat"}) do
+        if tip:find(phrase,1,true) then return true end
+    end
+    return false
+end
+R.restOnlyTip=restOnlyTip
 local function recoveryTip(tip,name)
     if not tip then return end
     if tip:find("target",1,true) or tip:find("at the cost",1,true) or tip:find("sacrific",1,true) then return end
@@ -109,7 +123,7 @@ local function recoveryTip(tip,name)
             if both then return "drink",amount(both),true end
             return "food",amount(health)
         end
-    elseif mana and not tip:find("damage",1,true) and not tip:find("outside combat",1,true)
+    elseif mana and not tip:find("damage",1,true)
         and not tip:find("stun",1,true) and not tip:find("requires a corpse",1,true) then
         return "manaOverTime",amount(mana)
     end
@@ -123,7 +137,7 @@ local function directRestore(tip)
     if not tip then return end
     -- Only positive, immediate self-resource effects. In particular a rune
     -- that restores mana at the cost of life is NOT a health potion.
-    for _,word in ipairs({"target","damage","stun"," over ","per sec","seated","outside combat","at the cost","sacrifice","consumes","requires a corpse"}) do
+    for _,word in ipairs({"target","damage","stun"," over ","per sec","at the cost","sacrifice","consumes","requires a corpse"}) do
         if tip:find(word,1,true) then return end
     end
     local rest=tip:match("^use:%s*instantly restores%s+(.+)") or tip:match("^use:%s*restores%s+(.+)")
@@ -191,12 +205,15 @@ local function getItemName(id)
 end
 local function useTip(t)
     if type(t)~="table" or type(public(t.lines))~="table" then return nil end
+    local text,restOnly
     for _,l in ipairs(t.lines) do
         if type(public(l))=="table" and type(public(l.leftText))=="string" then
             local s=l.leftText:lower():gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):gsub("^%s+","")
-            if s:find("^use:") then return s end
+            if not text and s:find("^use:") then text=s end
+            if restOnlyTip(s) then restOnly=true end
         end
     end
+    return text,not not restOnly
 end
 local function itemTooltip(slot)
     return useTip(read(C_TooltipInfo and C_TooltipInfo.GetInventoryItem,"player",slot))
@@ -336,7 +353,8 @@ function R.makePlan()
         if id then
             local name=getItemName(id)
             if name then
-                local tip=itemTooltip(slot)
+                local tip,restricted=itemTooltip(slot)
+                local first=#list+1
                 local specific=legacyTrinket(name,tip)
                 if insignia[id] or (tip and tip:find("removes all movement impairing effects",1,true) and tip:find("loss of control",1,true)) then
                     local e=item(id,name,1,"break",slot) e.matches=broad add(e,"break",3)
@@ -353,6 +371,7 @@ function R.makePlan()
                         local e=item(id,name,1,k,slot) e.power=power add(e,k,2)
                     end
                 end
+                if restricted then for i=first,#list do list[i].restOnly=true list[i].note="Out of combat" end end
             end
         end
     end
@@ -370,26 +389,27 @@ function R.makePlan()
         name=name or (hid and hid[1]) or (gid and gid[1]) or (mid and mid[1]) or (sid and sid[1])
         local res=name and resourceItems[name]
         local other=otherHeals[id]
+        local tip,restricted=consumableTip(id)
         local breakPotion=id==20008 or name=="Living Action Potion"
         if breakPotion then
-            local e=item(id,name or "Living Action Potion",1,"break") e.matches=set("STUNNED","ROOTED","SNARED") add(e,"break",5)
+            local e=item(id,name or "Living Action Potion",1,"break") e.restOnly=restricted e.matches=set("STUNNED","ROOTED","SNARED") add(e,"break",5)
         end
         if not rank and not mana and not gem and not scroll and not res and not stones[id] and not other and name and not breakPotion and not sid then
-            local tip=consumableTip(id)
             local recoveryKind,power=directRestore(tip)
             local overtime,amount,both=recoveryTip(tip,name)
             if overtime then
                 local e=item(id,name,amount or 1,overtime)
                 e.family=overtime=="manaOverTime" and "scroll" or overtime
                 e.channel=overtime=="manaOverTime" or overtime=="bandage"
-                e.restOnly=overtime=="drink" or overtime=="food"
+                e.restOnly=restricted or overtime=="drink" or overtime=="food"
+                    or overtime=="manaOverTime" and name:find("^Scroll of ")~=nil
                 e.both=both
                 e.note=e.restOnly and "Out of combat" or e.channel and "Over time" or nil
                 add(e,(overtime=="drink" or overtime=="manaOverTime") and "mana" or "heal",e.restOnly and 2 or 4)
             elseif recoveryKind=="mana" then
-                local e=item(id,name,1,"mana") add(e,"mana",6)
+                local e=item(id,name,1,"mana") e.restOnly=restricted or name:find("^Scroll of ")~=nil add(e,"mana",6)
             elseif recoveryKind=="resource" then
-                local e=item(id,name,1,"resource") e.power=power add(e,"resource",6)
+                local e=item(id,name,1,"resource") e.restOnly=restricted e.power=power add(e,"resource",6)
             elseif verifiedHealTip(tip) then
                 local lower=name:lower()
                 if lower:find("potion",1,true) or lower:find("draught",1,true) then
@@ -409,7 +429,9 @@ function R.makePlan()
             end
             local e=item(id,name or (stones[id] and "Healthstone" or "Item "..id),strength,kind)
             e.family=kind~="other" and kind or nil
-            if kind=="scroll" then e.channel=true e.note="4s channel" end
+            e.restOnly=restricted or kind=="scroll"
+            if kind=="scroll" then e.channel=true e.note="Out of combat" end
+            if e.restOnly then e.note="Out of combat" end
             if res then
                 e.power=res[1] add(e,"resource",6)
             elseif kind=="gem" or kind=="scroll" or kind=="manaPotion" then
@@ -538,7 +560,7 @@ function R.select(plan,self,party,health,mana,resource,busy)
         local actionable=st.present and (st.ready or st.cooldown or e.kind=="dispel" or e.kind=="selfdispel" or e.kind=="break" or (e.type=="item" and st.waiting))
         if e.restOnly and busy then actionable=false end
         if e.family=="bandage" and (hasAura("Recently Bandaged") or hasAura("Recently Bandaged (Debuff)") or read(C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName,"player","Recently Bandaged","HARMFUL")) then actionable=false end
-        if e.cures and not hardCC and st.ready then
+        if e.cures and not (e.restOnly and busy) and not hardCC and st.ready then
             for k in pairs(e.cures) do
                 if self.harmful and self.harmful[k] and not self.dispels[k] then choice(i,"dispel",self.harmful[k]) break end
             end

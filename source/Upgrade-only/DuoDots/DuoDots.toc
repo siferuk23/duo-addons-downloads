@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Duo Auras — legacy enemy settings (temporary)
+## Version: 1.0.0
+## Notes: Only imports previous per-character settings; no timer UI. Remove after migrating all characters.
+## SavedVariablesPerCharacter: DuoDotsDB
+MigrationBridge.lua
