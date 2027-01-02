@@ -1,10 +1,11 @@
 ## Interface: 16001
 ## Title: Duo Supplies
-## Version: 1.6.1-beta1
+## Version: 1.6.2-beta1
 ## SavedVariablesPerCharacter: DuoSuppliesDB
 ## Notes: Class spells, pets, food, elixirs, scrolls and weapon reminders. /duosupplies
 Effects.lua
 Choices.lua
 Cooldowns.lua
+CombatHints.lua
 Main.lua
 Settings.lua

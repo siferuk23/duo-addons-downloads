@@ -1,12 +1,22 @@
 # Duo Addons for WoW Forever
 
-[**Download R35 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R35-beta1-forever.zip)
+[**Download R36 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R36-beta1-forever.zip)
 
-**R35 · Beta 1 · English client**
+**R36 · Beta 1 · English client**
 
-One versioned download contains all five addons and the quick-start guide. Bookmark this page for future versioned downloads.
+Copy the five addon folders into Interface/AddOns with WoW closed. From R35 replace **DuoHUD and DuoSupplies** only. Keep your SavedVariables. The ZIP contains only installable addon folders; [installation and changes](source/START-HERE-R36.txt) and the [legacy migration helper](source/Upgrade-only) are available separately.
 
-## What's new in R35
+## What's new in R36
+
+- **Duo HUD 7.6.6-beta1** uses the client name font, public roster identity caching and numbered fallback labels. Added slim current mana/rage/energy bars to all four party slots.
+- Party buff warnings persist as visual badges in combat. A `?` indicates last observed missing, not confirmed current or clickable. Readable aura data is refreshed.
+- Full-card colour-coded pulsing dispel warnings and engine-filtered native fallback banners. Secure click bindings unchanged (Mage right-click Remove Lesser Curse). Mouse actions are bound before combat; use the card rather than the alert icon.
+- **Duo Supplies 1.6.2-beta1** shows non-interactive combat buff reminders. Readable class buffs can update; other reminders use the last confirmed eligible inventory snapshot. Clickable item/spell controls remain out of combat. Existing preferences preserved.
+- [Regression tests](tests/R36): 41 Lua files parsed; R35 and R36 simulated tests pass. Native in-game layout and combat behaviour still need verification.
+
+[Previous R35 beta 1](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R35-beta1-forever.zip)
+
+## Retained from R35
 
 - **Duo HUD 7.6.5-beta1** restores left-clicking ready contextual emergency/recovery warnings **outside combat**. Click the exact displayed drink, Scroll of Minor Evocation, mana potion, gem, healing item, or available learned action. Hover for click guidance.
 - In combat, the rows remain visual reminders only. Their separate secure click regions hide on combat entry and stay hidden on exit until revalidated. Cooldown/WAIT, secret alpha, preview, edit mode and unavailable items have no click regions. No permanent emergency dock or binding changes.

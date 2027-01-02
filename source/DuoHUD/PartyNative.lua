@@ -4,7 +4,7 @@ local _,A=...
 if not A.active then return end
 local root,slots,unavailable,lastVisible=nil,{},nil,false
 local playerGroups={}
-local function icon(b,color,pulse,kind,unit)
+local function icon(b,color,pulse,kind,unit,bannerWidth)
     b:SetSize(22,22)
     if b.SetMouseClickEnabled then pcall(b.SetMouseClickEnabled,b,false) end
     if b.SetMouseMotionEnabled then pcall(b.SetMouseMotionEnabled,b,true) end
@@ -25,6 +25,27 @@ local function icon(b,color,pulse,kind,unit)
         label:SetTextColor(color[1],color[2],color[3])
         label:SetText(({Poison="DEPOISON",Disease="CURE DISEASE",Curse="DECURSE",Magic="DISPEL"})[kind])
     end
+    if kind and bannerWidth then pcall(function()
+        -- An engine-owned aura button is visible only when its filter
+        -- matches. Its decorative banner therefore follows the aura
+        -- without consulting hidden aura counts or protected fields.
+        local banner=b:CreateTexture(nil,"BACKGROUND",nil,-1)
+        banner:SetPoint("TOPLEFT",b,"TOPLEFT",0,0)
+        banner:SetSize(bannerWidth,22)
+        banner:SetColorTexture(.055,.035,.075,.97)
+        local line=b:CreateTexture(nil,"BORDER")
+        line:SetPoint("BOTTOMLEFT",b,"BOTTOMLEFT",0,0)
+        line:SetSize(bannerWidth,2)
+        line:SetColorTexture(color[1],color[2],color[3],1)
+        local label=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        label:SetPoint("LEFT",b,"RIGHT",3,0)
+        label:SetWidth(bannerWidth-25)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(false)
+        label:SetFont(STANDARD_TEXT_FONT,bannerWidth>=150 and 15 or 10,"OUTLINE")
+        label:SetTextColor(color[1],color[2],color[3])
+        label:SetText(({Poison="DEPOISON",Disease="DISEASE",Curse="DECURSE",Magic="DISPEL"})[kind])
+    end) end
     -- Animation is installed once on the border, not an aura-derived
     -- data read or a protected Show/Hide hook.
     if pulse then pcall(function()
@@ -45,7 +66,7 @@ local dispelGroups={
 -- Each native group gets a separate visibility-only wrapper. A covered
 -- Poison/Disease group can be hidden without changing a native aura group,
 -- candidate filter, unit, or layout in combat, and without hiding CC.
-local function createGroup(unit,key,filter,color,pulse,kind)
+local function createGroup(unit,key,filter,color,pulse,kind,bannerWidth)
     local wrap=CreateFrame("Frame",nil,root,"DisableUntrustedLayoutScriptsTemplate")
     wrap:SetPoint("CENTER",UIParent,"CENTER") wrap:SetSize(22,22) wrap:Hide()
     if wrap.EnableMouse then wrap:EnableMouse(false) end
@@ -63,7 +84,7 @@ local function createGroup(unit,key,filter,color,pulse,kind)
     f:AddAuraGroup(key,filter,{
         maxFrameCount=1,candidateFilters=candidates,
         layout={elementWidth=22,elementHeight=22,elementSpacing=2,lineSpacing=2,layoutIndex=1},
-        initializeFrame=function(b) icon(b,color,pulse,kind,unit) end})
+        initializeFrame=function(b) icon(b,color,pulse,kind,unit,bannerWidth) end})
     if candidates then f:SetAuraGroupCandidateFilters(key,candidates) end
     f:SetAuraGroupEnabled(key,true)
     f:SetUnit(unit) f:UpdateAllAuras() f:Show()
@@ -75,7 +96,7 @@ local function build(members)
     end
     root=CreateFrame("Frame",nil,UIParent,"DisableUntrustedLayoutScriptsTemplate")
     root:SetPoint("CENTER",UIParent,"CENTER") root:SetSize(1,1)
-    root:SetFrameStrata("MEDIUM") root:Hide()
+    root:SetFrameStrata("HIGH") root:Hide()
     for i,a in ipairs(members) do
         slots[i]={unit=a.unit,groups={},cc=createGroup(a.unit,"cc","HARMFUL|CROWD_CONTROL",{1,.20,.26},true,nil)}
     end
@@ -112,16 +133,26 @@ local function refresh(members,w,h,gap)
             q.on=a.slot and a.slot>0
             if q.on then
                 local px,py=math.max(-UIParent:GetWidth()/2+1,x-w/2-50),y+((count+1)/2-a.slot)*gap+h/2-2
-                local index=1
-                if cc then place(q.cc,px,py,index) index=index+1 end
+                if cc then place(q.cc,px,py,1) end
+                local index=0
+                -- Reserve fixed positions by class so learning a spell
+                -- never changes the width of an existing aura banner.
+                local columns=({MAGE=1,WARLOCK=1,DRUID=2,PRIEST=2,PALADIN=3,SHAMAN=3})[A.class] or 3
+                local bw=math.floor((w-12)/columns)
                 for _,g in ipairs(dispelGroups) do
                     if dispel and kinds[g.kind] then
                         local entry=q.groups[g.kind]
                         if not entry then
-                            entry=createGroup(a.unit,"dispel"..g.kind,"HARMFUL|RAID",g.color,false,g.kind)
+                            entry=createGroup(a.unit,"dispel"..g.kind,"HARMFUL|RAID",g.color,true,g.kind,bw)
                             q.groups[g.kind]=entry
                         end
-                        place(entry,px,py,index) index=index+1
+                        local bx,by=x-w/2+6+index*bw,py-h+24
+                        if entry.x~=bx or entry.y~=by then
+                            entry.wrap:ClearAllPoints()
+                            entry.wrap:SetPoint("TOPLEFT",UIParent,"CENTER",bx,by)
+                            entry.x,entry.y=bx,by
+                        end
+                        index=index+1
                     end
                 end
             end
@@ -146,13 +177,13 @@ local function refresh(members,w,h,gap)
     end
     local partyOn=not A.demo and A.enabled("partner") and not IsInRaid() and (cc or dispel)
     local on=partyOn or solo
-    for _,q in ipairs(slots) do
+    for i,q in ipairs(slots) do
         local enabled=partyOn and q.on
         local covered=enabled and dispel and A.dispelCoverage and A.dispelCoverage(q.unit) or {}
         visible(q.cc,not not (enabled and cc and A.busy()))
         for kind,g in pairs(q.groups) do
             -- Only hide the covered type; CC and other learned dispels stay.
-            visible(g,not not (enabled and dispel and kinds[kind] and not covered[kind]))
+            visible(g,not not (enabled and dispel and kinds[kind] and not covered[kind] and members[i].readableDispel~=kind))
         end
     end
     if lastVisible~=on then root:SetShown(on) lastVisible=on end

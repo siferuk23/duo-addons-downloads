@@ -27,6 +27,10 @@ end
 local d,class,groups,icons,buttons,current,page,due
 local moving,dragAt
 local collapsed=false
+local combatSnapshot={}
+local combatPane=CreateFrame("Frame",nil,UIParent)
+combatPane:SetFrameStrata("MEDIUM") combatPane:SetSize(28,28) combatPane:EnableMouse(false) combatPane:Hide()
+local combatIcons={}
 local headerSpace=22
 local moveKeys={shift=true,ctrl=true,alt=true,locked=true}
 local clickKeys={alt=true,ctrl=true,shift=true,direct=true,off=true}
@@ -681,6 +685,28 @@ local function collect()
     local heldClick=not collapsed and d.clickKey~="direct" and canClick()
     reserveTop(not not (heldClick and (reserve or top and top.repeatable and icons[1]:IsShown())
         and normal[1] and not normal[1].repeatable))
+    -- Snapshot only eligible selections; keep learned class groups even
+    -- while covered so a readable expiry can be noticed during combat.
+    local snapshot,added={},{}
+    local function remember(g,names,missing)
+        if not g or not g.list or not g.list[1] or added[g.key] or g.swap then return end
+        added[g.key]=true
+        snapshot[#snapshot+1]={key=g.key,name=g.name,list=g.list,hand=g.hand,auraNames=names,lastMissing=missing}
+    end
+    local classNames={}
+    for _,names in ipairs(reminders[class] or {}) do
+        if names[1]~="hand16" then
+            local aliases={} for j=2,#names do aliases[#aliases+1]=names[j] end
+            classNames[names[1]]=aliases
+        end
+    end
+    for _,names in ipairs(optional[class] or {}) do
+        local aliases={} for j=2,#names do aliases[#aliases+1]=names[j] end
+        classNames[names[1]]=aliases
+    end
+    for _,g in ipairs(normal) do remember(g,classNames[g.key],true) end
+    for key,names in pairs(classNames) do remember(groups[key],names,false) end
+    combatSnapshot=snapshot
     for i,g in ipairs(normal) do
         local b=icon(i) b.group=g b.swap=g.swap bind(b,g)
         b.pic:SetTexture(g.list[1].icon or 134400) b.txt:SetText(g.swap and ("Swap "..g.name:lower()) or g.name) refreshCooldown(b,g.list[1],GetTime()) b:SetShown(not collapsed and (not g.swap or showSwaps()))
@@ -738,6 +764,38 @@ end
 M.command=command
 function M.settingsData() return d end
 function M.refreshSettings() if d and not locked() then close() due=0 updateInput() end end
+local function combatIcon(i)
+    if combatIcons[i] then return combatIcons[i] end
+    local b=CreateFrame("Frame",nil,combatPane) combatIcons[i]=b
+    b:SetSize(25,25) b:SetPoint("TOP",0,-headerSpace-(i-1)*29)
+    b:EnableMouse(false)
+    b.pic=b:CreateTexture(nil,"ARTWORK") b.pic:SetAllPoints() b.pic:SetTexCoord(.08,.92,.08,.92)
+    local mask=b:CreateMaskTexture() mask:SetAllPoints() mask:SetTexture("Interface\\AddOns\\DuoSupplies\\Disk.tga")
+    b.pic:AddMaskTexture(mask)
+    local rim=b:CreateTexture(nil,"OVERLAY") rim:SetAllPoints() rim:SetTexture("Interface\\AddOns\\DuoSupplies\\Rim.tga")
+    rim:SetVertexColor(.49,.95,.8)
+    b.txt=label(b,29,-6,135)
+    cooldownWidgets(b,false)
+    return b
+end
+local function combatHints()
+    if not d or d.off or collapsed then combatPane:Hide() return end
+    local list=M.combatSupplyHints(combatSnapshot,d)
+    combatPane:ClearAllPoints()
+    combatPane:SetPoint("TOP",UIParent,"CENTER",d.x or 138,d.top or ((d.y or 0)+13+headerSpace))
+    for i,hint in ipairs(list) do
+        local g=hint.group
+        local b=combatIcon(i)
+        b.pic:SetTexture(g.list[1].icon or 134400)
+        b.txt:SetText(g.name..(hint.uncertain and " ?" or ""))
+        refreshCooldown(b,g.list[1],GetTime())
+        b:Show()
+    end
+    for i=#list+1,#combatIcons do combatIcons[i]:Hide() end
+    combatPane:SetHeight(headerSpace+math.max(26,#list*29))
+    combatPane:SetShown(#list>0)
+end
+local nextCombat=0
 frame:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
     if e=="UNIT_SPELLCAST_SUCCEEDED" then
         if d and u=="player" and not d.noLearn then M.usedSpell(spellID) end
@@ -788,15 +846,26 @@ frame:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
         if M.hideSettings then M.hideSettings() end
         if moving then moving=nil end
         -- Visibility is controlled by the secure state driver during combat.
-        current=nil due=0 return
+        current=nil due=0 nextCombat=0 return
     elseif e=="PLAYER_REGEN_ENABLED" then
+        combatPane:Hide()
         pane:StopMovingOrSizing() position() close() due=0
     elseif e=="BAG_UPDATE_DELAYED" or e=="PLAYER_EQUIPMENT_CHANGED" or e=="UNIT_AURA" or e=="SPELLS_CHANGED" then close() end
     due=due or GetTime()+((e=="UNIT_AURA" or e=="BAG_UPDATE_DELAYED") and .10 or .28)
 end)
 local nextCooldown=0
 frame:SetScript("OnUpdate",function()
-    if not d or locked() then return end
+    if not d then return end
+    if locked() then
+        local now=GetTime()
+        if now>=nextCombat then
+            nextCombat=now+.35
+            local ok,err=pcall(combatHints)
+            if not ok then M.lastCombatHintError=err combatPane:Hide() end
+        end
+        return
+    end
+    combatPane:Hide()
     -- Reconcile releases even if the client does not expose global mouse events.
     updateInput()
     local now=GetTime()

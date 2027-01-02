@@ -36,6 +36,8 @@ local reagent={
     ["Prayer of Spirit"]=17029,["Arcane Brilliance"]=17020,
 }
 local give,states,knownSpells={},{},{}
+local missingHistory={}
+function A.clearPartyBuffHistory(u) missingHistory[u]=nil end
 local function read(fn,...)
     if type(fn)~="function" then return nil,false end
     local ok,v=pcall(fn,...)
@@ -181,9 +183,11 @@ function A.partyBuffNeed(u)
     if #give==0 then return done("no learned group buff") end
     if not A.enabled("checkBuff") then return done("disabled") end
     if A.quiet() or IsInRaid() then return done("paused") end
-    if not A.good(UnitExists(u)) or not A.good(UnitIsConnected(u)) or A.good(UnitIsDeadOrGhost(u)) then return done("not available") end
+    if read(UnitExists,u)==false or read(UnitIsConnected,u)==false or read(UnitIsDeadOrGhost,u)==true then
+        missingHistory[u]=nil return done("not available")
+    end
     local visible,visChecked=read(UnitIsVisible,u)
-    if visChecked and visible==false then return done("not visible") end
+    if visChecked and visible==false and not A.busy() then return done("not visible") end
     -- UnitInRange can be secret or unchecked in Forever. A real checked
     -- out-of-range result rules out a nearby recipient; an unknown result
     -- is not treated as false when the unit is known visible.
@@ -210,6 +214,8 @@ function A.partyBuffNeed(u)
             if type(name)=="string" then buffs[name]=true else readable=false end
         end
     end
+    local history=missingHistory[u] or {}
+    missingHistory[u]=history
     local missing,needs,unknown={},{},false
     for _,group in ipairs(give) do
         local covered,known=false,complete
@@ -226,11 +232,22 @@ function A.partyBuffNeed(u)
                 if not ok or (checked and secrecy) or (restricted and not checked) then known=false end
             end
         end
-        if not covered then
-            if known then
+        if covered then history[group[1]]=nil
+        elseif known then
+            local item=choice(group,u)
+            history[group[1]]=item~=nil
+            if item then needs[#needs+1]=item missing[#missing+1]=item.label end
+        else
+            unknown=true
+            -- Retain confirmed pre-combat absence only as an advisory.
+            -- A question mark distinguishes it from a current observation.
+            if A.busy() and history[group[1]] then
                 local item=choice(group,u)
-                if item then needs[#needs+1]=item missing[#missing+1]=item.label end
-            else unknown=true end
+                if item then
+                    item.cast=false item.uncertain=true item.label=item.label.."?"
+                    needs[#needs+1]=item missing[#missing+1]=item.label
+                end
+            end
         end
     end
     if #missing>0 then

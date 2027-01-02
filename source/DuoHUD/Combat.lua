@@ -625,7 +625,7 @@ function A.power()
     r:Show()
 end
 -- Clicks belong to fixed secure unit buttons. Only their unprotected art is refreshed in combat.
-local W,H,GAP=212,46,54 -- Same card centres/spacing as R21; slim approved blade card
+local W,H,GAP=212,52,60 -- Compact card with one additional current-resource stripe
 local party=A.module("party",W,H,"Party")
 local members={}
 local function texture(f,layer,file)
@@ -702,10 +702,14 @@ local function makeRow(i)
     local glow=texture(row,"BORDER","PartyAlert")
     glow:Hide()
     local hp=partyBlade(row)
+    local resource=A.bar(row,W-20,4,.24,.57,1)
+    resource:SetPoint("TOP",row,"TOP",0,-31)
+    A.paint(resource,"BACKGROUND",.12,.16,.20,.88)
     local dot=row:CreateTexture(nil,"ARTWORK")
     dot:SetTexture(A.path.."PartyGem.tga") dot:SetSize(9,9) dot:SetPoint("TOPLEFT",8,-8)
     local name=A.label(row,13,"TOPLEFT",21,-5,"LEFT")
-    partyFont(name,13) name:SetWidth(W-79) name:SetWordWrap(false)
+    -- Use the client font for player names: it supports more name glyphs.
+    name:SetWidth(W-79) name:SetWordWrap(false)
     local percent=A.label(row,13,"TOPRIGHT",-9,-5,"RIGHT")
     partyFont(percent,13) percent:SetWidth(49) percent:SetTextColor(.83,.95,.9)
     local status=A.label(row,10,"BOTTOMLEFT",9,5,"LEFT")
@@ -716,7 +720,7 @@ local function makeRow(i)
     detail:SetWidth(W-18-115-3) detail:SetWordWrap(false)
     local hover=texture(row,"OVERLAY","PartyAlert")
     hover:SetVertexColor(.72,.88,.91,1) hover:SetAlpha(.55) hover:Hide()
-    local a={button=btn,unit=u,f=row,hp=hp,dot=dot,name=name,pct=percent,sync=status,fx=effects,detail=detail,glow=glow,halo=halo,pulse=alertPulse(glow)}
+    local a={button=btn,unit=u,f=row,hp=hp,resource=resource,dot=dot,name=name,pct=percent,sync=status,fx=effects,detail=detail,glow=glow,halo=halo,pulse=alertPulse(glow)}
     -- A full-card, non-interactive visual overlay. Keep the underlying
     -- secure unit button and its click bindings unchanged in combat.
     local ccPanel=A.box(row,nil,W,H)
@@ -727,15 +731,15 @@ local function makeRow(i)
     A.paint(ccPanel,"BACKGROUND",.16,.025,.037,.97)
     local border=texture(ccPanel,"BORDER","PartyAlert")
     border:SetVertexColor(1,.25,.24,1)
-    a.ccPanel=ccPanel
+    a.ccPanel=ccPanel a.ccBorder=border
     a.ccTitle=A.label(ccPanel,17,"TOP",0,-4)
     a.ccTitle:SetWidth(W-12) a.ccTitle:SetWordWrap(false)
     a.ccTitle:SetTextColor(1,.86,.77)
     a.ccName=A.label(ccPanel,10,"BOTTOMLEFT",8,5,"LEFT")
-    a.ccName:SetWidth(W-101) a.ccName:SetWordWrap(false)
+    a.ccName:SetWidth(W-111) a.ccName:SetWordWrap(false)
     a.ccName:SetTextColor(1,.72,.68)
     a.ccTime=A.label(ccPanel,15,"BOTTOMRIGHT",-8,3,"RIGHT")
-    a.ccTime:SetWidth(92) a.ccTime:SetWordWrap(false)
+    a.ccTime:SetWidth(100) a.ccTime:SetWordWrap(false)
     a.ccTime:SetTextColor(1,.95,.83)
     a.ccPulse=alertPulse(border)
     ccPanel:Hide()
@@ -792,7 +796,7 @@ local function makeRow(i)
         else strip:Hide() end
     end
     a.previewBadges={}
-    for j=1,2 do
+    for j=1,3 do
         local badge=A.box(row,nil,55,14)
         badge:SetPoint("TOPLEFT",row,"TOPRIGHT",3,-1-(j-1)*15)
         badge:EnableMouse(false) texture(badge,"BACKGROUND","PartyBadge")
@@ -804,7 +808,7 @@ local function makeRow(i)
         hover:Show()
         if not A.db or not A.enabled("clickTips") then return end
         GameTooltip:SetOwner(self,"ANCHOR_LEFT")
-        GameTooltip:SetText(A.good(UnitName(u)) or u)
+        GameTooltip:SetText(A.partyIdentity(u))
         GameTooltip:AddLine("Left-click   Target",.63,1,.87)
         if a.shortcuts then GameTooltip:AddLine("Shift + left   Rejuvenation",1,1,1) end
         for _,e in ipairs(a.dispelActions or {}) do
@@ -871,7 +875,7 @@ local function layout(b)
     if A.enabled("partner") and (A.demo or not IsInRaid()) then
         for i=1,count do
             local u=members[i].unit
-            local id=A.good(UnitName(u)) or u
+            local id=A.partyIdentity(u)
             if A.demo or (not A.db.hiddenParty[id] and (A.enabled("group") or u==b)) then
                 total=total+1 slots[i]=total
             end
@@ -963,26 +967,36 @@ local function partyAlert(a,cc,dispel,dispelKind,ccInfo,cooldown,unitName)
     local active=cc~=nil or dispel~=nil
     local kind=cc and "cc" or dispel and "dispel" or "none"
     if a.alertKind~=kind and a.pulse then
-        if kind=="cc" then a.glow:SetAlpha(1) a.pulse:Play() else a.pulse:Stop() end
+        if kind~="none" then a.glow:SetAlpha(1) a.pulse:Play() else a.pulse:Stop() end
     end
     if a.alertKind~=kind and a.ccPulse then
-        if cc then a.ccPulse:Play() else a.ccPulse:Stop() end
+        if active then a.ccPulse:Play() else a.ccPulse:Stop() end
     end
     a.alertKind=kind
     local hint=dispel and A.partyDispelHint(a,dispelKind)
     local clickHint=hint and (hint.." click") or nil
-    a.ccPanel:SetShown(cc~=nil)
+    a.ccPanel:SetShown(active)
+    a.readableDispel=dispel and dispelKind or nil
     if cc then
+        a.ccBorder:SetVertexColor(1,.25,.24,1)
+        a.ccTitle:SetTextColor(1,.86,.77)
         a.ccTitle:SetText(ccInfo and ccInfo.name or cc)
         if ccInfo and not ccInfo.name and not A.safe(ccInfo.rawText) then
             pcall(a.ccTitle.SetText,a.ccTitle,ccInfo.rawText)
         end
-        a.ccName:SetText((unitName or a.unit)..(dispel and (" • "..(cooldown or hint or dispel)) or ""))
+        a.ccName:SetText((unitName or a.unit)..(dispel and (" • "..dispel) or ""))
         local left=ccInfo and ccInfo.remaining
         a.ccTime:SetText(left and string.format("%.1fs",left) or "—")
         if not left and ccInfo and not A.safe(ccInfo.rawTime) then
             pcall(a.ccTime.SetFormattedText,a.ccTime,"%.1fs",ccInfo.rawTime)
         end
+    elseif dispel then
+        local c,label=dispelColor(dispel,dispelKind)
+        a.ccBorder:SetVertexColor(c[1],c[2],c[3],1)
+        a.ccTitle:SetTextColor(c[1],c[2],c[3])
+        a.ccTitle:SetText(dispel)
+        a.ccName:SetText(unitName or a.unit)
+        a.ccTime:SetText(cooldown or clickHint or label)
     end
     a.glow:SetShown(active) a.halo:SetShown(active)
     if cc then
@@ -1023,19 +1037,23 @@ local function drawMember(a,i)
         updateBuffButtons(a,nil)
         a.f:Hide() a.lastCC=nil return
     end
-    if not A.demo and not A.good(UnitExists(u)) then
+    local exists=not A.demo and UnitExists(u)
+    if not A.demo and A.safe(exists) and exists==false then
+        if A.clearPartyBuffHistory then A.clearPartyBuffHistory(u) end
+        a.resource:Hide()
         a.name:SetText("Left party") a.pct:SetText("") a.fx:SetText("") a.sync:SetText("")
         if a.hp.forecastBand then a.hp.forecastBand:Hide() end
         if a.hp.forecastFallback then a.hp.forecastFallback:Hide() end
         a.hp:SetValue(0) partyAlert(a,nil,nil) updateBuffButtons(a,nil) return
     end
     local demo=A.demo and demoRows[i]
-    local id=demo and demo.name or A.good(UnitName(u)) or u
+    local id=demo and demo.name or A.partyIdentity(u)
     a.name:SetText(id)
     local class=demo and demo.class or A.good(select(2,UnitClass(u)))
     local color=class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if color then a.dot:SetVertexColor(color.r,color.g,color.b)
     else a.dot:SetVertexColor(1,.63,.23) end
+    A.partyPowerMeter(a.resource,u,demo and ({0,1,0,3})[i],demo and ({75,48,63,80})[i])
     local v,m=meter(a.hp,u,demo and demo.hp)
     A.forecast(a.hp,u,nil,v,m,true)
     a.f:Show()
@@ -1044,9 +1062,10 @@ local function drawMember(a,i)
     elseif UnitHealthPercent and CurveConstants then
         pcall(function() a.pct:SetFormattedText("%.0f%%",UnitHealthPercent(u,true,CurveConstants.ScaleTo100)) end)
     end
+    local connected=not demo and UnitIsConnected(u)
     local status,fx,cc,need,needs,dispel,dispelKind,ccInfo,cooldown="","",nil,nil,nil,nil,nil,nil,nil
     if demo then status=i==1 and "Ready" or "Same" cc=demo.cc dispel=demo.dispel fx=cc or dispel or "" if cc then ccInfo={name="Polymorph",remaining=6.4} end
-    elseif not A.good(UnitIsConnected(u)) then status="Offline"
+    elseif A.safe(connected) and connected==false then status="Offline"
     elseif A.good(UnitIsDeadOrGhost(u)) then status="Dead"
     else
         if A.enabled("sync") and A.enemy("target") and A.enemy(u.."target") then
@@ -1059,9 +1078,9 @@ local function drawMember(a,i)
         local okBuff,missing,list=pcall(A.partyBuffNeed,u)
         if okBuff then need,needs=missing,list end
     end
-    if InCombatLockdown() and needs then
+    if not demo and (InCombatLockdown() or not a.buffButtons) and needs then
         for j,b in ipairs(a.previewBadges) do
-            if needs[j] then b.label:SetText(needs[j].label) b:Show() end
+            if needs[j] then b.label:SetText(needs[j].label) b.label:SetTextColor(1,.83,.39) b:Show() end
         end
     end
     if not updateBuffButtons(a,needs) and need then

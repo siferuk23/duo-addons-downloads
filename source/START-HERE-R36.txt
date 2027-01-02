@@ -1,18 +1,39 @@
-DUO ADDONS   |   R35 beta 1   |   WoW Forever   |   English
+DUO ADDONS   |   R36 beta 1   |   WoW Forever   |   English
+
+NEW IN R36
+- DuoHUD 7.6.6-beta1: party names use the client font and a verified public
+  roster-name cache; private or empty names fall back to the last confirmed
+  identity or a numbered party slot. Roster changes invalidate stale entries.
+- Live party resources: blue mana, red rage, yellow energy (other readable
+  power types use matching colours; unknown types neutral). No private value
+  arithmetic. The existing health and incoming heal meters remain.
+- Party missing-buff badges remain visible when fighting. A question mark
+  means last observed missing; not confirmed now or clickable in combat.
+- Full-card pulsing dispel alerts for readable debuffs. Native type-filtered
+  combat aura banners provide an advisory fallback where supported.
+  Hover each card for the prepared mouse action; Mage right-click decurses.
+  Stable secure bindings and recipient-specific Abolish coverage retained.
+- DuoSupplies 1.6.2-beta1: non-clickable combat visual reminders; the secure
+  choices are still hidden while fighting. Readable class buffs update in
+  combat; other reminders reflect last safe scan, with ? on uncertain cues.
+- Updating from R35: replace DuoHUD AND DuoSupplies. No settings reset.
+  This combined ZIP has only the five installable addon folders for clean
+  installation. Legacy migration helper is still available in R35/source.
+- Tested in Lua simulations, not the live WoW Forever client.
+
 All five addons are for all classes. Class-specific features appear where relevant.
 
 UPDATING FROM R34 OR EARLIER VERSIONS
 Close WoW. Copy the five Duo folders into Interface\AddOns, replacing their
-older folders/files. Do not delete WTF or SavedVariables. Skip Upgrade-only
-unless you are migrating a character from the original DruidBuffCheck.
-From R34, R33, R32 or R31 replace DuoHUD only. From R30 replace DuoHUD and DuoSupplies. From R29 also update DuoAuction.
+older folders/files. Do not delete WTF or SavedVariables. The old Upgrade-only migration helper is available separately in R35.
+From R35, R34, R33, R32 or R31 replace DuoHUD and DuoSupplies. From R30 replace DuoHUD and DuoSupplies. From R29 also update DuoAuction.
 If updating from R29, use Tools > Score shared
 on the Mage to refresh saved listings, or start a new scan.
 
 VERSIONS
 Duo Dots       2.2.0-beta1    High contrast timers and advisory kill estimate
-Duo HUD        7.6.5-beta1    Segmented blades and contextual Reactive Alerts
-Duo Supplies   1.6.1-beta1    Well Fed confirmation and round cooldown shading
+Duo HUD        7.6.6-beta1    Segmented blades and contextual Reactive Alerts
+Duo Supplies   1.6.2-beta1    Well Fed confirmation and round cooldown shading
 Duo Auction    4.3.4-beta1    Mage healing and damage estimates
 Duo Talents    1.2.1-beta1    Unchanged from R13
 

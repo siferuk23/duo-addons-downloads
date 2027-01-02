@@ -1,3 +1,24 @@
+NEW IN R36
+- DuoHUD 7.6.6-beta1: party names use the client font and a verified public
+  roster-name cache; private or empty names fall back to the last confirmed
+  identity or a numbered party slot. Roster changes invalidate stale entries.
+- Live party resources: blue mana, red rage, yellow energy (other readable
+  power types use matching colours; unknown types neutral). No private value
+  arithmetic. The existing health and incoming heal meters remain.
+- Party missing-buff badges remain visible when fighting. A question mark
+  means last observed missing; not confirmed now or clickable in combat.
+- Full-card pulsing dispel alerts for readable debuffs. Native type-filtered
+  combat aura banners provide an advisory fallback where supported.
+  Hover each card for the prepared mouse action; Mage right-click decurses.
+  Stable secure bindings and recipient-specific Abolish coverage retained.
+- DuoSupplies 1.6.2-beta1: non-clickable combat visual reminders; the secure
+  choices are still hidden while fighting. Readable class buffs update in
+  combat; other reminders reflect last safe scan, with ? on uncertain cues.
+- Updating from R35: replace DuoHUD AND DuoSupplies. No settings reset.
+  This combined ZIP has only the five installable addon folders for clean
+  installation. Legacy migration helper is still available in R35/source.
+- Tested in Lua simulations, not the live WoW Forever client.
+
 NEW IN R35
 - Ready contextual warning rows can be left-clicked OUTSIDE combat to use the
   exact displayed item or learned spell on yourself (including mana scrolls,
@@ -151,7 +172,7 @@ RETAINED FROM R28 (includes R25–R27 changes)
 - From R28, replace only DuoHUD; no reset required.
 
 
-DUO HUD   |   7.6.5-beta1   |   WoW Forever   |   /duohud
+DUO HUD   |   7.6.6-beta1   |   WoW Forever   |   /duohud
 WoW Forever 1.60.1, English client, all nine classes
 With the separate Duo modules enabled, their controls take precedence.
 Use /duosupplies for camera-safe Alt-click buff reminders. Change the

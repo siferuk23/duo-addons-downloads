@@ -140,12 +140,14 @@ driver:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
             if not A.busy() then dirty=true end
         elseif A.safe(u) and u and u:find("^party") then b=math.max(b,.35) end
     elseif e=="GROUP_ROSTER_UPDATE" then
+        safe("Party identity",A.refreshPartyIdentities)
         if A.reactive then A.reactive.dirty=true end
         safe("Duo",A.social) dirty=true b=0
     elseif e=="UNIT_ABSORB_AMOUNT_CHANGED" then
         if A.good(u)=="player" then safe("Absorbs",A.absorbs) end
-    elseif e=="UNIT_POWER_FREQUENT" or e=="UNIT_POWER_UPDATE" or e=="UNIT_MAXPOWER" then
-        if A.safe(u) and u=="player" then A.combo() safe("Resources",A.power) end
+    elseif e=="UNIT_POWER_FREQUENT" or e=="UNIT_POWER_UPDATE" or e=="UNIT_MAXPOWER" or e=="UNIT_DISPLAYPOWER" then
+        if A.safe(u) and u=="player" then A.combo() safe("Resources",A.power)
+        elseif A.safe(u) and type(u)=="string" and u:match("^party[1-4]$") then b=math.max(b,.24) end
     elseif e=="UNIT_HEALTH" or e=="UNIT_MAXHEALTH" or e=="UNIT_HEAL_PREDICTION" then
         if A.good(u)=="player" then safe("Resources",A.power)
         elseif A.safe(u) and u and u:find("^party") then

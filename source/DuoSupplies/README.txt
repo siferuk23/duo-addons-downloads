@@ -1,4 +1,7 @@
-DUO SUPPLIES   |   1.6.1-beta1   |   WoW Forever   |   /duosupplies
+NEW IN R36 (1.6.2-beta1)
+Non-clickable combat reminder mirror. Maintained class buffs update when aura data is readable; ? means last known missing or an inventory snapshot. Secure item/spell actions and menus remain outside combat only. Existing positions, filters, collapse and item preferences are unchanged.
+
+DUO SUPPLIES   |   1.6.2-beta1   |   WoW Forever   |   /duosupplies
 
 Short global and wand recovery timers no longer shade reminder icons.
 
