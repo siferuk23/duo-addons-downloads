@@ -815,7 +815,14 @@ local function collect()
     local function remember(g,names,missing)
         if not g or not g.list or not g.list[1] or added[g.key] then return end
         added[g.key]=true
-        snapshot[#snapshot+1]={key=g.key,name=g.name,list=g.list,hand=g.hand,auraNames=names,lastMissing=missing,activeName=activeClassSpell[g.key]}
+        local observedIDs={}
+        for _,a in ipairs(auras) do
+            for _,n in ipairs(names or {}) do
+                if a.name==n and a.spellId then observedIDs[n]=a.spellId end
+            end
+        end
+        snapshot[#snapshot+1]={key=g.key,name=g.name,list=g.list,hand=g.hand,auraNames=names,lastMissing=missing,
+            activeName=activeClassSpell[g.key],observedIDs=observedIDs}
     end
     for _,g in ipairs(normal) do remember(g,classNames[g.key],not g.renewal and not g.swap) end
     for _,g in ipairs(watch or {}) do remember(g,classNames[g.key],false) end
@@ -850,7 +857,7 @@ local function command(s)
         if n and n>=0 and n<=300 then d.renewalMax=math.floor(n)
         else print("Duo Supplies early warning: last 10% capped at "..E.renewalLimit(d).."s. /duosupplies early 0-300 (0 = off)") return end
     elseif cmd=="combat" then
-        print("Duo Supplies 1.6.4 | "..(combatBuffDriver and "modifier visibility driver prepared" or "visual-only").." | "..#combatBuffs.." prepared self buffs")
+        print("Duo Supplies 1.6.5 | "..(combatBuffDriver and "modifier visibility driver prepared" or "visual-only").." | "..#combatBuffs.." prepared self buffs")
         if M.lastCombatBuffError then print("Visibility driver: "..tostring(M.lastCombatBuffError)) end
         if M.lastCombatHintError then print("Combat hints: "..tostring(M.lastCombatHintError)) end
         for _,a in ipairs(combatBuffs) do print(a.modifier:upper().." + left-click: "..a.item.name.." (self)") end
@@ -864,7 +871,7 @@ local function command(s)
         elseif arg=="auto" then d.stoneOverride=nil
         elseif arg~="" then print("/duosupplies stones [on or auto]") return end
         book=nil close() collect()
-        print("Duo Supplies 1.6.4 | "..(d.off and "supplies OFF" or "supplies on").." | personal protection "..(stoneProtected and "yes" or "no"))
+        print("Duo Supplies 1.6.5 | "..(d.off and "supplies OFF" or "supplies on").." | personal protection "..(stoneProtected and "yes" or "no"))
         for _,k in ipairs({"Healthstone","Soulstone"}) do
             local t=stoneStatus[k]
             local item=t.item
@@ -961,7 +968,14 @@ end
 local nextCombat=0
 frame:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
     if e=="UNIT_SPELLCAST_SUCCEEDED" then
-        if d and u=="player" and not d.noLearn then M.usedSpell(spellID) end
+        if d and E.publicValue(u)=="player" then
+            if locked() then M.supplyCastReceipt(combatSnapshot,spellID) nextCombat=0 end
+            if not d.noLearn and E.publicValue(spellID) then M.usedSpell(spellID) end
+        end
+        return
+    end
+    if e=="UNIT_AURA" and E.publicValue(u)=="player" and locked() then
+        M.noteSupplyAuraEvent(castGUID) nextCombat=0
         return
     end
     if e=="UNIT_PET" and u and u~="player" then return end
@@ -1011,8 +1025,9 @@ frame:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
         if M.hideSettings then M.hideSettings() end
         if moving then moving=nil end
         -- Visibility is controlled by the secure state driver during combat.
-        current=nil due=0 nextCombat=0 return
+        current=nil due=0 nextCombat=0 M.resetSupplyAuraEvents() return
     elseif e=="PLAYER_REGEN_ENABLED" then
+        M.resetSupplyAuraEvents()
         combatPane:Hide()
         pane:StopMovingOrSizing() position() close() due=0
     elseif e=="BAG_UPDATE_DELAYED" or e=="PLAYER_EQUIPMENT_CHANGED" or e=="UNIT_AURA" or e=="SPELLS_CHANGED" then close() end

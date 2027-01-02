@@ -8,6 +8,63 @@ local function public(fn,...)
     if ok and not (issecretvalue and issecretvalue(v)) then return v,true end
     return nil,false
 end
+-- UNIT_AURA may still deliver readable, positive updates when indexed
+-- enumeration is unavailable. Retain only confirmed helpful instances,
+-- invalidate on update/removal/full scan; never interpret a secret field.
+local eventAuras={}
+function M.resetSupplyAuraEvents() eventAuras={} end
+function M.noteSupplyAuraEvent(info)
+    info=E.publicValue(info)
+    if type(info)~="table" or (issecretvalue and issecretvalue(info.isFullUpdate)) or info.isFullUpdate==true then
+        M.resetSupplyAuraEvents() return
+    end
+    local function visit(list,fn)
+        list=E.publicValue(list)
+        if type(list)=="table" then
+            for _,v in ipairs(list) do v=E.publicValue(v) if v~=nil then fn(v) end end
+        end
+    end
+    local function remember(v)
+        if type(v)~="table" then return end
+        local data=E.readAura(v)
+        if data and data.instance then
+            if E.publicValue(v.isHelpful)==true then eventAuras[data.instance]=data
+            else eventAuras[data.instance]=nil end
+        end
+    end
+    visit(info.removedAuraInstanceIDs,function(id) if type(id)=="number" then eventAuras[id]=nil end end)
+    visit(info.updatedAuraInstanceIDs,function(id)
+        if type(id)~="number" then return end
+        eventAuras[id]=nil
+        local v=public(C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID,"player",id)
+        if v then remember(v) end
+    end)
+    visit(info.addedAuras,remember)
+end
+-- Proven self-only spells can dismiss a last-known-missing advisory when
+-- the client confirms their cast, NOT manufacture aura duration/coverage.
+-- Targetable buffs (including Earth Shield and Mark) require actual aura evidence.
+local selfOnly={
+    ["Frost Armor"]=true,["Ice Armor"]=true,["Mage Armor"]=true,["Molten Armor"]=true,
+    ["Demon Skin"]=true,["Demon Armor"]=true,["Fel Armor"]=true,
+    ["Inner Fire"]=true,["Shadowguard"]=true,
+    ["Lightning Shield"]=true,["Water Shield"]=true,["Righteous Fury"]=true,
+}
+function M.supplyCastReceipt(snapshot,spellID)
+    spellID=E.publicValue(spellID)
+    if type(spellID)~="number" then return end
+    for _,g in ipairs(snapshot or {}) do
+        for _,v in ipairs(g.list or {}) do
+            if v.spell and v.id==spellID and (selfOnly[v.name] or
+                v.name:match("^Aspect of the ") or v.name:match("^Seal of ")) then
+                g.lastMissing=false
+                -- Do not clear an actually readable missing/expiry result.
+                -- Discard only stale event observations of the old variant.
+                for id,a in pairs(eventAuras) do if a.name==v.name or a.spellId==spellID then eventAuras[id]=nil end end
+            end
+        end
+    end
+end
 function M.supplyAuraObservation()
     local a,seen,complete={},{},false
     local api=C_UnitAuras
@@ -34,22 +91,34 @@ function M.combatSupplyHints(snapshot,db)
     local weapons=E.weaponState(now)
     -- Direct, readable aura queries also carry real timing. Do not make
     -- the absence of a restricted query proof of expiry.
-    local probed={}
+    local probed,knownAbsent={},{}
+    local function add(data)
+        if not data then return end
+        if data.expirationTime and data.expirationTime>0 and data.expirationTime<=now then return end
+        if data.name then seen[data.name]=true end
+        E.addAura(a,data)
+    end
     local function probe(name,id)
         if type(name)=="string" and name~="" and not probed[name] then
             probed[name]=true
             local aura,ok=public(C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName,"player",name,"HELPFUL")
             if ok then
                 local data=E.readAura(aura,name)
-                if data then seen[data.name or name]=true E.addAura(a,data) end
+                add(data)
+                if aura==nil then
+                    local secrecy,checked=public(C_Secrets and C_Secrets.ShouldSpellAuraBeSecret,name)
+                    knownAbsent[name]=checked and secrecy==false or false
+                end
             end
         end
         if id and not probed[id] then
             probed[id]=true
-            local aura,ok=public(C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID,id)
-            if ok then
-                local data=E.readAura(aura,name,id)
-                if data then if data.name then seen[data.name]=true end E.addAura(a,data) end
+            local api=C_UnitAuras or {}
+            local aura,ok=public(api.GetPlayerAuraBySpellID,id)
+            if ok then add(E.readAura(aura,name,id)) end
+            if not ok or not aura then
+                aura,ok=public(api.GetUnitAuraBySpellID,"player",id)
+                if ok then add(E.readAura(aura,name,id)) end
             end
         end
     end
@@ -57,7 +126,26 @@ function M.combatSupplyHints(snapshot,db)
         for _,name in ipairs(g.auraNames or {}) do probe(name) end
         if g.key=="food" then probe("Well Fed") probe("Well-Fed") end
         for _,item in ipairs(g.list or {}) do
+            if item.spell and g.auraNames and not g.hand then probe(item.name,item.id) end
             if item.families then probe(item.auraName or item.name,item.auraID) probe(item.name) end
+        end
+        -- Exact previously observed IDs also cover ranks not in our spellbook.
+        for name,id in pairs(g.observedIDs or {}) do probe(name,id) end
+    end
+    if complete then
+        M.resetSupplyAuraEvents()
+    else
+        -- Prefer current positive queries; a prior event cannot override
+        -- newer timings from a directly readable aura.
+        for id,data in pairs(eventAuras) do
+            if data.expirationTime and data.expirationTime>0 and data.expirationTime<=now then eventAuras[id]=nil
+            else
+                local current=false
+                for _,v in ipairs(a) do
+                    if v.instance==id or data.name and data.name==v.name or data.spellId and data.spellId==v.spellId then current=true break end
+                end
+                if not current then add(data) end
+            end
         end
     end
     local coverage=E.active(a,db.catalog)
@@ -68,6 +156,14 @@ function M.combatSupplyHints(snapshot,db)
         local covered=false
         for _,name in ipairs(g.auraNames or {}) do
             if seen[name] then covered=true break end
+        end
+        if g.auraNames and not covered then
+            for _,v in ipairs(a) do
+                for _,candidate in ipairs(g.list or {}) do
+                    if candidate.spell and candidate.id==v.spellId then covered=true break end
+                end
+                if covered then break end
+            end
         end
         if g.key=="food" then
             for n in pairs(seen) do if E.wellFed(n) then covered=true break end end
@@ -91,14 +187,16 @@ function M.combatSupplyHints(snapshot,db)
         -- Only previously selected groups are present in the snapshot.
         -- A complete scan can confirm an expiry for food or known
         -- consumables as well as class buffs. Weapon state is separate.
+        local classAbsent=g.auraNames and #g.auraNames>0 and not g.hand
+        for _,name in ipairs(g.auraNames or {}) do if not knownAbsent[name] then classAbsent=false break end end
         if covered then g.lastMissing=false
         elseif g.hand and weapons[g.hand] and weapons[g.hand].active==false
-            or complete and (g.auraNames or g.key=="food" or item.families) then g.lastMissing=true end
+            or classAbsent or complete and (g.auraNames or g.key=="food" or item.families) then g.lastMissing=true end
         if not db.hide[g.key] then
             if expiry then
                 out[#out+1]={group=g,item=renewable,renewal=expiry,uncertain=false}
             elseif g.lastMissing and not covered and available(item) then
-                out[#out+1]={group=g,item=item,uncertain=not complete or not g.auraNames}
+                out[#out+1]={group=g,item=item,uncertain=not g.auraNames or not (complete or classAbsent)}
             end
         end
     end

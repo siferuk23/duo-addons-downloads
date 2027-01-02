@@ -37,13 +37,49 @@ local reagent={
     ["Prayer of Spirit"]=17029,["Arcane Brilliance"]=17020,
 }
 local give,states,knownSpells={},{},{}
-local missingHistory={}
-function A.clearPartyBuffHistory(u) missingHistory[u]=nil end
+local missingHistory,partyEvents,observedIDs={},{},{}
+function A.clearPartyBuffHistory(u)
+    if u then missingHistory[u]=nil partyEvents[u]=nil observedIDs[u]=nil
+    else missingHistory={} partyEvents={} observedIDs={} end
+end
 local function read(fn,...)
     if type(fn)~="function" then return nil,false end
     local ok,v=pcall(fn,...)
     if ok and A.safe(v) then return v,true end
     return nil,false
+end
+-- Read only public, helpful aura events. The cache is per roster slot and
+-- reset when that slot's identity changes. It is evidence of a confirmed
+-- applied buff, not an inference from the caster's spell success.
+function A.notePartyBuffAura(u,info)
+    if type(u)~="string" or not u:match("^party[1-4]$") then return end
+    if not A.safe(info) or type(info)~="table" or not A.safe(info.isFullUpdate) or info.isFullUpdate==true then
+        partyEvents[u]=nil return
+    end
+    local cache=partyEvents[u] or {} partyEvents[u]=cache
+    local function visit(list,fn)
+        if A.safe(list) and type(list)=="table" then
+            for _,v in ipairs(list) do if A.safe(v) then fn(v) end end
+        end
+    end
+    local function remember(v)
+        if not A.safe(v) or type(v)~="table" then return end
+        local instance=A.good(v.auraInstanceID)
+        if type(instance)~="number" then return end
+        local name,id=A.good(v.name),A.good(v.spellId)
+        local expiry=A.good(v.expirationTime)
+        if A.good(v.isHelpful)==true and (type(name)=="string" or type(id)=="number") then
+            cache[instance]={name=name,id=id,expiry=type(expiry)=="number" and expiry or nil}
+        else cache[instance]=nil end
+    end
+    visit(info.removedAuraInstanceIDs,function(id) if type(id)=="number" then cache[id]=nil end end)
+    visit(info.updatedAuraInstanceIDs,function(id)
+        if type(id)~="number" then return end
+        cache[id]=nil
+        local v=read(C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID,u,id)
+        remember(v)
+    end)
+    visit(info.addedAuras,remember)
 end
 local function learned(name)
     -- Check the actual highest known rank, not merely the base spell.
@@ -219,7 +255,7 @@ function A.partyBuffNeed(u)
     if not A.enabled("checkBuff") then return done("disabled") end
     if A.quiet() or IsInRaid() then return done("paused") end
     if read(UnitExists,u)==false or read(UnitIsConnected,u)==false or read(UnitIsDeadOrGhost,u)==true then
-        missingHistory[u]=nil return done("not available")
+        A.clearPartyBuffHistory(u) return done("not available")
     end
     local visible,visChecked=read(UnitIsVisible,u)
     if visChecked and visible==false and not A.busy() then return done("not visible") end
@@ -237,6 +273,7 @@ function A.partyBuffNeed(u)
     local api=C_UnitAuras
     if not api then return done("aura API unavailable") end
     local buffs,complete={},false
+    local ids=observedIDs[u] or {} observedIDs[u]=ids
     local restricted=read(C_Secrets and C_Secrets.ShouldAurasBeSecret)==true
     if api.GetAuraDataByIndex then
         local readable=true
@@ -246,25 +283,59 @@ function A.partyBuffNeed(u)
             if v==nil then complete=readable and not restricted break end
             if type(v)~="table" then readable=false break end
             local name=A.good(v.name)
-            if type(name)=="string" then buffs[name]=true else readable=false end
+            if type(name)=="string" then
+                buffs[name]=true
+                local id=A.good(v.spellId)
+                if type(id)=="number" then ids[name]=id end
+            else readable=false end
         end
     end
+    if complete then partyEvents[u]=nil end
     local history=missingHistory[u] or {}
     missingHistory[u]=history
     local missing,needs,unknown={},{},false
     for _,group in ipairs(give) do
         local covered,known=false,complete
         for i=2,#group do if buffs[group[i]] then covered=true break end end
-        if not covered and not complete and api.GetAuraDataBySpellName then
-            known=true
+        if not covered and not complete then
+            known=visible==true or checkedInRange
             for i=2,#group do
                 local name=group[i]
                 local secrecy,checked=read(C_Secrets and C_Secrets.ShouldSpellAuraBeSecret,name)
-                -- No negative inference from a restricted query. Positive
-                -- matching auras still prove a buff is covered.
+                -- Try by name, then exact known or observed rank, even if
+                -- the indexed scan failed. Never infer missing from a
+                -- restricted or invisible query.
                 local aura,ok=read(api.GetAuraDataBySpellName,u,name,"HELPFUL")
                 if ok and type(aura)=="table" then covered=true break end
-                if not ok or (checked and secrecy) or (restricted and not checked) then known=false end
+                local candidates,added={},{ }
+                local function candidate(id)
+                    if type(id)=="number" and not added[id] then candidates[#candidates+1]=id added[id]=true end
+                end
+                candidate(ids[name]) candidate(knownSpells[name])
+                for _,id in ipairs(rankIDs[name] or {}) do candidate(id) end
+                for _,id in ipairs(candidates) do
+                    local v,success=read(api.GetUnitAuraBySpellID,u,id)
+                    if success and type(v)=="table" then covered=true ids[name]=id break end
+                end
+                if covered then break end
+                if not ok or (checked and secrecy~=false) or (restricted and not checked) then known=false end
+            end
+            if not covered and not known then
+                local now=GetTime and GetTime() or 0
+                for instance,a in pairs(partyEvents[u] or {}) do
+                    if a.expiry and a.expiry>0 and a.expiry<=now then partyEvents[u][instance]=nil
+                    else
+                        for i=2,#group do
+                            local name=group[i]
+                            if a.name==name or type(a.id)=="number" and (a.id==ids[name] or a.id==knownSpells[name]) then covered=true break end
+                            if type(a.id)=="number" then
+                                for _,id in ipairs(rankIDs[name] or {}) do if a.id==id then covered=true break end end
+                            end
+                            if covered then break end
+                        end
+                    end
+                    if covered then break end
+                end
             end
         end
         if covered then history[group[1]]=nil

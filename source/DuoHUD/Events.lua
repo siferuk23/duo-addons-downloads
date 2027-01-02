@@ -115,6 +115,7 @@ driver:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
     elseif e=="NAME_PLATE_UNIT_REMOVED" then
         if A.safe(u) and u then A.plates[u]=nil A.forgetPlate(u) end
     elseif e=="PLAYER_ENTERING_WORLD" then
+        if A.clearPartyBuffHistory then A.clearPartyBuffHistory() end
         A.wandRepeat(false) A.clearDots() A.stoneDirty=true A.bookDirty=true A.plates={} A.untilTime=0 A.bagDirty=true A.update()
     elseif e=="PLAYER_REGEN_DISABLED" then
         A.combatEvent=true
@@ -138,7 +139,10 @@ driver:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
             A.invalidateShieldAuras()
             safe("Absorbs",A.absorbs)
             if not A.busy() then dirty=true end
-        elseif A.safe(u) and u and u:find("^party") then b=math.max(b,.35) end
+        elseif A.safe(u) and u and u:match("^party[1-4]$") then
+            if A.notePartyBuffAura then safe("Party buff aura",A.notePartyBuffAura,u,castGUID) end
+            b=math.max(b,.45)
+        end
     elseif e=="GROUP_ROSTER_UPDATE" then
         safe("Party identity",A.refreshPartyIdentities)
         if A.reactive then A.reactive.dirty=true end

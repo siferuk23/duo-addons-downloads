@@ -1,3 +1,11 @@
+NEW IN R42 (7.6.8-beta1)
+Party buff warnings now also query known and previously observed exact
+spell IDs and handle readable helpful UNIT_AURA updates per party unit.
+A confirmed applied aura clears the warning on the next visual update
+in combat. Unknown or private auras retain advisory question marks.
+No automatic cast, no changed secure click bindings, no assumption that
+a successful cast reached every party member. Live verification needed.
+
 NEW IN R39
 - DuoHUD 7.6.7-beta1: combat-safe class buff clicks on the existing party
   health cards, not on the small missing-buff badges during combat.
@@ -200,7 +208,7 @@ RETAINED FROM R28 (includes R25–R27 changes)
 - From R28, replace only DuoHUD; no reset required.
 
 
-DUO HUD   |   7.6.7-beta1   |   WoW Forever   |   /duohud
+DUO HUD   |   7.6.8-beta1   |   WoW Forever   |   /duohud
 WoW Forever 1.60.1, English client, all nine classes
 With the separate Duo modules enabled, their controls take precedence.
 Use /duosupplies for camera-safe Alt-click buff reminders. Change the

@@ -477,7 +477,7 @@ function A.command(msg)
     if k=="forecast" then A.message(A.forecastStatus()) return end
     if k=="debug" then
         A.message(A.forecastStatus())
-        A.message("7.6.7 beta 1   "..A.db.mode.."   "..A.db.side)
+        A.message("7.6.8 beta 1   "..A.db.mode.."   "..A.db.side)
         local state,value=A.shieldStatus()
         A.message("Absorbs: "..state..(value and " | "..value or ""))
         A.message(A.shieldDebug())

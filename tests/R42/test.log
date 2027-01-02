@@ -1,0 +1,95 @@
+Parsed 44 Lua files
+=== ../tests/R35/actionhints.lua
+PASS actual visible action key, paged slot, modifier binding, hidden/overridden/macro/private excluded, refresh
+=== ../tests/R35/auction.lua
+PASS Mage scores, weighted damage, healing, duplicates, schools, worn comparison and Priest preservation
+=== ../tests/R35/hud.lua
+PASS poison with empty RAID, coverage expiration, secret handling, MotW and range gating, combat=true
+PASS poison with empty RAID, coverage expiration, secret handling, MotW and range gating, combat=false
+PASS power type, cancel, secret values, incoming player and party heals, over-heal cap
+=== ../tests/R35/migration.lua
+PASS all old dock modes removed, existing custom positions preserved, new install reminder-only
+PASS stock resource default migration, custom and post-upgrade settings preserved
+=== ../tests/R35/partyclicks.lua
+PASS learned dispel mapping for all nine classes and every party slot; ranks, pet, Cleanse dedup, disable, stale hint, no combat writes
+=== ../tests/R35/preview.lua
+PASS Fireball, native opaque cost/current/max, regen, interruptions, late STOP, free cast, changing mask, success
+PASS player + party incoming heals, native clipping, separate units, calculator fallback, cancellation
+PASS explicit public fallback when native setup unavailable
+=== ../tests/R35/reactive.lua
+PASS no permanent dock, no combat click targets; contextual health cue order
+PASS stable cooldown and WAIT, depleted stock, CC-only, healthy and out-of-combat clearing
+PASS all nine classes, CC match, mana alternative, energy/rage, OOC/IC poison, cooldown, tooltip classification; simulated not live
+PASS R34 retained: Mage scroll ID, mana potions and gems uncached, rank fallback, 30% threshold, drinking/eating, combat gating, cooldown, active channel, opaque mana curve
+PASS R35: exact item IDs and self spell actions clicked, alignment, cooldown, consumed stock, demo/edit, off/dead/taxi, secret alpha, combat state and stale exit
+=== ../tests/R35/wand.lua
+PASS	wand shot 1
+PASS	food 1
+PASS	real Fire Blast during shot 1
+PASS	wand shot 2
+PASS	food 2
+PASS	real Fire Blast during shot 2
+PASS	wand shot 3
+PASS	food 3
+PASS	real Fire Blast during shot 3
+PASS	simultaneous private timers
+PASS	same private timers next frame
+PASS	final fraction of Fire Blast
+PASS	last half-second on long food timer
+PASS	real charge recovery
+PASS	confirmed short spell
+PASS	confirmed private timer
+PASS	shared shot without GCD or Shoot info
+PASS	no wand or false food extras
+PASS	PRIEST auto repeat
+PASS	PRIEST supply overlay
+PASS	PRIEST private shot remains quiet
+PASS	PRIEST resumes genuine timers
+PASS	PRIEST supply recovery
+PASS	WARLOCK auto repeat
+PASS	WARLOCK supply overlay
+PASS	WARLOCK private shot remains quiet
+PASS	WARLOCK resumes genuine timers
+PASS	WARLOCK supply recovery
+PASS	MAGE auto repeat
+PASS	MAGE supply overlay
+PASS	MAGE private shot remains quiet
+PASS	MAGE resumes genuine timers
+PASS	MAGE supply recovery
+=== ../tests/R36/buff-combat.lua
+PASS confirmed buff warnings during combat, private stale badge is advisory only, no false initial inference, positive coverage and roster invalidation
+PASS combat personal reminders, readable expiration, secret advisory, group spell equivalence, Well Fed, depleted item and hidden groups
+=== ../tests/R36/party-presentation.lua
+PASS identity cache, empty/private names, roster invalidation, GUID reuse, mana/rage/energy/current opaque native power, no power
+=== ../tests/R37/pawn.lua
+PASS Pawn parsing/units/metadata, independent scoring, healing vs damage, ratings once, worn comparisons, profiles, level and cache isolation, FLB fallback
+PASS stale purchased and shopping score provenance
+=== ../tests/R37/profile-window.lua
+PASS profile window open, paste, explicit rating unit, import, select, FLB switch
+=== ../tests/R38/routes.lua
+PASS 9 classes, 467 talent definitions, 31 legal 51-point schedules and equivalent synthetic FLB goals/routes
+PASS separate Ambush PvP and PvE; Opportunity 5/5 at 14, Improved Ambush 3/3 at 17, Remorseless Attacks 2/2 at 19
+PASS live metadata complete/partial, changed cap/tier, unknown definition, invalid live edges/gates, missing metadata
+=== ../tests/R38/window.lua
+PASS actual UI draw (mock): Ambush PvP/PvE, spending, mismatching tree, Subtlety, PvP60 fallback and missing FLB
+PASS actual UI with synthetic FLB 10-59 progression plus point 51
+=== ../tests/R39/party-buffs.lua
+PASS four cards; buff actions prepared even when covered, combat warnings update without protected writes, ordinary target and dispel unchanged
+PASS group reagent changes only rebind outside combat, exact hint, modifier conflicts/cleanup and optional Shift Rejuvenation preserved
+PASS class-aware learned buffs, reagent variant, Paladin nonstacking role selection, warrior group shout, no irrelevant action, disabled controls
+PASS actual dispel and buff configuration together; Ctrl buff, Shift heal, plain target/curse/poison coexist
+=== ../tests/R40/supply-combat.lua
+PASS self-only prepared combat bindings, armour expiration/reapplication, fixed slots, pins/ranks and modifier changes, no reagent default, no item/pet/weapon action, no combat attribute writes
+=== ../tests/R40/supply-ui.lua
+PASS actual UI mock: active buff prepared before combat, missing Frost Armor shown in matching slot, modifier-controlled secure reveal, explicit self target, dim coverage, release and off clear controls
+=== ../tests/R41/renewal-ui.lua
+PASS actual UI: timed thresholds without aura events, food and Frost Armor, refreshed clear, secure combat renewal
+=== ../tests/R41/renewals.lua
+PASS adaptive 30s/2m/5m/10m/15m/30m/60m durations, exact boundary, configurable cap/off, secret/permanent/expired timing
+PASS early class/food/elixir groups, refreshed coverage and snapshots, no eating/proc/longer equivalent false warnings, known equivalent item rank
+PASS combat class/food/elixir early refresh, cleared after recast, restricted absence not guessed, confirmed missing
+PASS temporary weapon renewal based on observed length, 5 min/30 min thresholds, renewal reset, secret remaining not guessed
+=== ../tests/R42/party-buff-updates.lua
+PASS party exact spell ID and per-member aura deltas during restricted scans; no cross-target/secret/harmful evidence; roster and full-scan reset
+=== ../tests/R42/supply-update-ui.lua
+PASS actual UI combat: exact ID with secret name, readable aura delta, public self-only cast receipt; targeted/secret cast not presumed, reappearance on confirmed loss

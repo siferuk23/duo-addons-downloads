@@ -1,3 +1,16 @@
+NEW IN R42 (1.6.5-beta1)
+Combat personal buff reminders now try exact learned and last-observed
+aura spell IDs as well as names. Readable helpful UNIT_AURA updates can
+confirm a buff even when indexed scanning is restricted. The event
+triggers the next visual update without waiting for the regular poll.
+A confirmed public cast of a supported self-only buff can dismiss a
+stale missing advisory while aura access is blocked; this does NOT
+invent coverage or an expiry, and confirmed absence can warn again.
+Targeted or secret spell successes do not claim the player was buffed.
+No change to R40 secure controls or R41 adaptive renewal thresholds.
+Unknown/private data still cannot be confirmed. Mock tests passed;
+live Forever verification is needed.
+
 NEW IN R41 (1.6.4-beta1)
 Adaptive early renewal warnings for maintained personal class buffs and
 eligible food, elixirs, scrolls and temporary weapon enchants. Default:
@@ -45,7 +58,7 @@ mocked secure visibility driver; live WoW Forever verification is needed.
 NEW IN R36 (1.6.2-beta1)
 Non-clickable combat reminder mirror. Maintained class buffs update when aura data is readable; ? means last known missing or an inventory snapshot. Secure item/spell actions and menus remain outside combat only. Existing positions, filters, collapse and item preferences are unchanged.
 
-DUO SUPPLIES   |   1.6.4-beta1   |   WoW Forever   |   /duosupplies
+DUO SUPPLIES   |   1.6.5-beta1   |   WoW Forever   |   /duosupplies
 
 Short global and wand recovery timers no longer shade reminder icons.
 
