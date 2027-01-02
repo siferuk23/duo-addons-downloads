@@ -1,7 +1,33 @@
+NEW IN R40 (1.6.3-beta1)
+Personal class buff clicks during combat. Hold the configured interaction
+modifier (Alt by default) to reveal the pre-bound secure spell controls
+at fixed reminder slots. Click the exact displayed spell to cast on
+yourself. Missing/confirmed reminders remain visible without the modifier;
+holding it briefly reveals all prepared class spells, with covered or
+unconfirmed choices dimmed but still visible. Release the key and the
+game hides the clickable controls. No permanent action bar or concealed
+click targets. The gold rim identifies a missing buff on the click layer.
+Includes class-specific Armour, Aspect, Inner Fire, Shield, Shout, Seal,
+Blessing, Mark, Thorns and other existing maintained class spell families.
+The user-selected spell or active eligible self-buff is preferred; without
+a pin an ordinary single-target spell is preferred over a reagent-costing
+group version. The exact spell and slot are fixed before combat; no
+dynamic cast selection, inventory action, pet summon or weapon coating
+is enabled in combat. If several variants exist, choose your preferred
+one using the out-of-combat selection menu or the Spells settings.
+The configured modifier must be Alt, Ctrl or Shift, distinct from the move
+key. Direct/off modes and unavailable visibility drivers retain non-clickable
+warnings in combat. Other consumable warnings remain advisory. Private
+aura data may retain a question mark; clicking is always the player's
+decision. Normal spell range, GCD, form, mana and reagents still apply.
+Use /duosupplies combat outside combat to list the prepared spell names
+and report driver availability. No saved settings reset. Tested using a
+mocked secure visibility driver; live WoW Forever verification is needed.
+
 NEW IN R36 (1.6.2-beta1)
 Non-clickable combat reminder mirror. Maintained class buffs update when aura data is readable; ? means last known missing or an inventory snapshot. Secure item/spell actions and menus remain outside combat only. Existing positions, filters, collapse and item preferences are unchanged.
 
-DUO SUPPLIES   |   1.6.2-beta1   |   WoW Forever   |   /duosupplies
+DUO SUPPLIES   |   1.6.3-beta1   |   WoW Forever   |   /duosupplies
 
 Short global and wand recovery timers no longer shade reminder icons.
 

@@ -31,6 +31,24 @@ local combatSnapshot={}
 local combatPane=CreateFrame("Frame",nil,UIParent)
 combatPane:SetFrameStrata("MEDIUM") combatPane:SetSize(28,28) combatPane:EnableMouse(false) combatPane:Hide()
 local combatIcons={}
+-- The modifier is evaluated by the game's secure visibility driver.
+-- Never anchor protected buttons to the ordinary dynamic hint frame.
+local combatClickPane=CreateFrame("Frame",nil,UIParent,"SecureHandlerStateTemplate")
+combatClickPane:SetFrameStrata("HIGH") combatClickPane:SetSize(28,28)
+combatClickPane:EnableMouse(false) combatClickPane:Hide()
+local combatBuffs,combatBuffByKey,combatBuffButtons={},{},{}
+local combatBuffSignature,combatBuffDriver
+local function clearCombatBuffs()
+    if InCombatLockdown and InCombatLockdown() then return end
+    combatClickPane:Hide()
+    for _,b in ipairs(combatBuffButtons) do b:Hide() M.bindCombatBuff(b,nil) end
+    combatBuffs,combatBuffByKey={},{}
+    combatBuffSignature=nil
+    if combatBuffDriver and RegisterStateDriver then
+        pcall(RegisterStateDriver,combatClickPane,"visibility","hide")
+    end
+    combatBuffDriver=nil
+end
 local headerSpace=22
 local moveKeys={shift=true,ctrl=true,alt=true,locked=true}
 local clickKeys={alt=true,ctrl=true,shift=true,direct=true,off=true}
@@ -170,6 +188,8 @@ local function updateInput()
 end
 local function position()
     pane:ClearAllPoints() pane:SetPoint("TOP",UIParent,"CENTER",d.x or 138,d.top or ((d.y or 0)+13+headerSpace))
+    combatClickPane:ClearAllPoints()
+    combatClickPane:SetPoint("TOP",UIParent,"CENTER",d.x or 138,d.top or ((d.y or 0)+13+headerSpace))
 end
 local function close()
     if locked() then return end
@@ -185,6 +205,7 @@ toggle:SetScript("OnClick",function(_,button)
     reserveTop(false)
     updateToggleLook()
     if collapsed then
+        clearCombatBuffs()
         for _,b in ipairs(icons) do b:Hide() end
         pane:SetHeight(headerSpace)
     end
@@ -226,6 +247,71 @@ local function refreshCooldown(b,item,now)
     b.cdText:SetText(M.cooldownText(seconds))
     b.cdText:SetShown(seconds>0)
     b.cdRemaining=seconds
+end
+local function combatBuffButton(i)
+    if combatBuffButtons[i] then return combatBuffButtons[i] end
+    local b=CreateFrame("Button",nil,combatClickPane,"SecureActionButtonTemplate")
+    combatBuffButtons[i]=b
+    b:SetSize(25,25) b:SetPoint("TOP",combatClickPane,"TOP",0,-headerSpace-(i-1)*29)
+    b:RegisterForClicks("AnyDown","AnyUp")
+    b:EnableMouse(true)
+    b.pic=b:CreateTexture(nil,"ARTWORK") b.pic:SetAllPoints() b.pic:SetTexCoord(.08,.92,.08,.92)
+    local mask=b:CreateMaskTexture() mask:SetAllPoints() mask:SetTexture("Interface\\AddOns\\DuoSupplies\\Disk.tga")
+    b.pic:AddMaskTexture(mask)
+    b.rim=b:CreateTexture(nil,"OVERLAY") b.rim:SetAllPoints()
+    b.rim:SetTexture("Interface\\AddOns\\DuoSupplies\\Rim.tga") b.rim:SetVertexColor(.49,.95,.8)
+    b.txt=label(b,29,-6,170)
+    -- Only texture/font values change during combat; the secure button,
+    -- hit region and action stay where they were prepared.
+    b.cdText=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    b.cdText:SetAllPoints() b.cdText:SetTextColor(1,.78,.27)
+    b:HookScript("OnEnter",function(self)
+        if not GameTooltip or not self.action then return end
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        GameTooltip:SetText(self.action.item.name,.49,.95,.8)
+        GameTooltip:AddLine(self.action.modifier:upper().." + left-click: cast on yourself",1,1,1,true)
+        GameTooltip:AddLine("Prepared before combat; normal spell rules apply.",.78,.85,.93,true)
+        GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave",function(self)
+        if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
+    b:HookScript("OnHide",function(self)
+        if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
+    return b
+end
+local function prepareCombatBuffs(snapshot)
+    if locked() then return end
+    local plan,key=M.combatBuffPlan(snapshot,d,collapsed)
+    local sig={key or ""}
+    for _,a in ipairs(plan) do sig[#sig+1]=a.key..":"..a.item.id..":"..(a.item.castName or a.item.name) end
+    sig=table.concat(sig,"|")
+    if sig==combatBuffSignature then
+        -- Keep the unchanged prepared actions and fixed slot assignments.
+        return
+    end
+    clearCombatBuffs()
+    combatBuffSignature=sig
+    if not key or not RegisterStateDriver then return end
+    for i,a in ipairs(plan) do
+        local b=combatBuffButton(i)
+        if not M.bindCombatBuff(b,a) then clearCombatBuffs() return end
+        b.action=a b.pic:SetTexture(a.item.icon or 134400)
+        b.pic:SetVertexColor(1,1,1) b.rim:SetVertexColor(.49,.95,.8)
+        b.txt:SetText(a.item.name) b.cdText:SetText("")
+        b:Show()
+        combatBuffByKey[a.key]=a
+    end
+    combatClickPane:SetHeight(headerSpace+#plan*29)
+    local ok,result=pcall(RegisterStateDriver,combatClickPane,"visibility",M.combatBuffCondition(key))
+    if not ok or result==false then
+        M.lastCombatBuffError=ok and "visibility driver rejected" or result
+        clearCombatBuffs()
+        combatBuffSignature=sig -- fallback to visual-only, no repeated failures
+        return
+    end
+    combatBuffDriver=true combatBuffs=plan
 end
 local function render()
     if locked() or not current then return end
@@ -292,6 +378,7 @@ for i=1,8 do
         elseif button=="LeftButton" then
             d.pin[k]=v.id
         end
+        clearCombatBuffs()
         close() due=GetTime()+.28
     end)
 end
@@ -362,7 +449,7 @@ local function icon(i)
         if down or locked() or collapsed or not canClick() or not self.group or moving or (dragAt and GetTime()-dragAt<.15) then return end
         clearTip(self)
         local swap=button=="RightButton" and self.group.key=="Pet" and class=="WARLOCK"
-        if button=="RightButton" and not swap then d.hide[self.group.key]=true close() due=0 return end
+        if button=="RightButton" and not swap then d.hide[self.group.key]=true clearCombatBuffs() close() due=0 return end
         if not swap and (self.quick or button~="LeftButton") then return end
         if menu:IsShown() and current==self.group then close() return end
         current=self.group page=1
@@ -643,6 +730,7 @@ local function collect()
             if ok and not (issecretvalue and issecretvalue(a)) and type(a)=="table" and E.wellFed(a.name) then active.food=true break end
         end
     end
+    local activeClassSpell={}
     local function reminder(names,optIn)
         local k=names[1]
         if k=="Soul Link" and not petAlive() then return end
@@ -651,8 +739,8 @@ local function collect()
         end
         for i=2,#names do
             local n=names[i]
-            if has(n) then active[k]=true end
-            for _,a in ipairs(auras) do if a.name==n then active[k]=true end end
+            if has(n) then active[k]=true activeClassSpell[k]=n end
+            for _,a in ipairs(auras) do if a.name==n then active[k]=true activeClassSpell[k]=n end end
             local item=known(n)
             if item and not (n=="Demon Skin" and (known("Demon Armor") or known("Fel Armor"))) and
                not (n=="Frost Armor" and known("Ice Armor")) then
@@ -691,7 +779,7 @@ local function collect()
     local function remember(g,names,missing)
         if not g or not g.list or not g.list[1] or added[g.key] or g.swap then return end
         added[g.key]=true
-        snapshot[#snapshot+1]={key=g.key,name=g.name,list=g.list,hand=g.hand,auraNames=names,lastMissing=missing}
+        snapshot[#snapshot+1]={key=g.key,name=g.name,list=g.list,hand=g.hand,auraNames=names,lastMissing=missing,activeName=activeClassSpell[g.key]}
     end
     local classNames={}
     for _,names in ipairs(reminders[class] or {}) do
@@ -707,6 +795,7 @@ local function collect()
     for _,g in ipairs(normal) do remember(g,classNames[g.key],true) end
     for key,names in pairs(classNames) do remember(groups[key],names,false) end
     combatSnapshot=snapshot
+    prepareCombatBuffs(snapshot)
     for i,g in ipairs(normal) do
         local b=icon(i) b.group=g b.swap=g.swap bind(b,g)
         b.pic:SetTexture(g.list[1].icon or 134400) b.txt:SetText(g.swap and ("Swap "..g.name:lower()) or g.name) refreshCooldown(b,g.list[1],GetTime()) b:SetShown(not collapsed and (not g.swap or showSwaps()))
@@ -727,6 +816,12 @@ local function command(s)
     elseif cmd=="click" then
         if clickKeys[arg] then d.clickKey=arg else print("Duo Supplies click mode: "..d.clickKey..". /duosupplies click alt, ctrl, shift, direct or off") return end
     elseif cmd=="settings" or cmd=="" then if M.settings then M.settings() return end
+    elseif cmd=="combat" then
+        print("Duo Supplies 1.6.3 | "..(combatBuffDriver and "modifier visibility driver prepared" or "visual-only").." | "..#combatBuffs.." prepared self buffs")
+        if M.lastCombatBuffError then print("Visibility driver: "..tostring(M.lastCombatBuffError)) end
+        if M.lastCombatHintError then print("Combat hints: "..tostring(M.lastCombatHintError)) end
+        for _,a in ipairs(combatBuffs) do print(a.modifier:upper().." + left-click: "..a.item.name.." (self)") end
+        return
     elseif cmd=="stones" and class=="WARLOCK" then
         if arg=="on" then
             d.stoneOverride=true
@@ -736,7 +831,7 @@ local function command(s)
         elseif arg=="auto" then d.stoneOverride=nil
         elseif arg~="" then print("/duosupplies stones [on or auto]") return end
         book=nil close() collect()
-        print("Duo Supplies 1.6.0 | "..(d.off and "supplies OFF" or "supplies on").." | personal protection "..(stoneProtected and "yes" or "no"))
+        print("Duo Supplies 1.6.3 | "..(d.off and "supplies OFF" or "supplies on").." | personal protection "..(stoneProtected and "yes" or "no"))
         for _,k in ipairs({"Healthstone","Soulstone"}) do
             local t=stoneStatus[k]
             local item=t.item
@@ -759,11 +854,12 @@ local function command(s)
         d.off=cmd=="off"
         if not d.off then collapsed=false updateToggleLook() end
     else print("/duosupplies settings, on, off, reset, restore, unpin, learn on/off/clear, stones, poisons on, role melee/agility/tank/caster/heal. Hold "..(d.clickKey or "alt").." to click a reminder (direct = normal clicks, off = display only). /duosupplies click alt/ctrl/shift/direct/off. /duosupplies move shift/ctrl/alt/locked. Role",d.role) return end
+    clearCombatBuffs()
     close() due=0 updateInput()
 end
 M.command=command
 function M.settingsData() return d end
-function M.refreshSettings() if d and not locked() then close() due=0 updateInput() end end
+function M.refreshSettings() if d and not locked() then clearCombatBuffs() close() due=0 updateInput() end end
 local function combatIcon(i)
     if combatIcons[i] then return combatIcons[i] end
     local b=CreateFrame("Frame",nil,combatPane) combatIcons[i]=b
@@ -783,17 +879,46 @@ local function combatHints()
     local list=M.combatSupplyHints(combatSnapshot,d)
     combatPane:ClearAllPoints()
     combatPane:SetPoint("TOP",UIParent,"CENTER",d.x or 138,d.top or ((d.y or 0)+13+headerSpace))
-    for i,hint in ipairs(list) do
-        local g=hint.group
-        local b=combatIcon(i)
-        b.pic:SetTexture(g.list[1].icon or 134400)
-        b.txt:SetText(g.name..(hint.uncertain and " ?" or ""))
-        refreshCooldown(b,g.list[1],GetTime())
-        b:Show()
+    local shown,missing,occupied={}, {},{}
+    for _,hint in ipairs(list) do missing[hint.group.key]=hint end
+    local clickVisible=combatBuffDriver and combatClickPane:IsShown()
+    local now=GetTime()
+    for _,a in ipairs(combatBuffs) do
+        local hint=missing[a.key]
+        local b=combatBuffButtons[a.slot]
+        if clickVisible then
+            -- A covered action is still visible while holding the explicit
+            -- interaction modifier. No transparent active hitboxes.
+            local v=hint and 1 or .55
+            b.pic:SetVertexColor(v,v,v)
+            b.rim:SetVertexColor(hint and 1 or .36,hint and .83 or .47,hint and .39 or .48)
+            b.txt:SetText(a.item.name..(hint and hint.uncertain and " ?" or ""))
+            b.txt:SetTextColor(hint and 1 or .67,hint and 1 or .72,hint and 1 or .73)
+            b.cdText:SetText(M.cooldownText(M.cooldown(a.item,now)))
+        end
+        if hint and not clickVisible then
+            local icon=combatIcon(a.slot)
+            icon.pic:SetTexture(a.item.icon or 134400)
+            icon.txt:SetText(a.item.name..(hint.uncertain and " ?" or ""))
+            refreshCooldown(icon,a.item,now)
+            icon:Show() occupied[a.slot]=true shown[#shown+1]=a.slot
+        end
     end
-    for i=#list+1,#combatIcons do combatIcons[i]:Hide() end
-    combatPane:SetHeight(headerSpace+math.max(26,#list*29))
-    combatPane:SetShown(#list>0)
+    local i=#combatBuffs
+    for _,hint in ipairs(list) do
+        local g=hint.group
+        if not combatBuffByKey[g.key] then
+            i=i+1
+            local b=combatIcon(i)
+            b.pic:SetTexture(g.list[1].icon or 134400)
+            b.txt:SetText(g.name..(hint.uncertain and " ?" or ""))
+            refreshCooldown(b,g.list[1],now)
+            b:Show() occupied[i]=true shown[#shown+1]=i
+        end
+    end
+    for idx,b in pairs(combatIcons) do if not occupied[idx] then b:Hide() end end
+    combatPane:SetHeight(headerSpace+math.max(26,i*29))
+    combatPane:SetShown(#shown>0)
 end
 local nextCombat=0
 frame:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
@@ -833,7 +958,9 @@ frame:SetScript("OnEvent",function(_,e,u,castGUID,spellID)
         updateInput()
         position() SLASH_DUOSUPPLIES1="/duosupplies" SLASH_DUOSUPPLIES2="/duosupply" SlashCmdList.DUOSUPPLIES=command
     elseif e=="MODIFIER_STATE_CHANGED" or e=="GLOBAL_MOUSE_UP" then
-        if d then updateInput() end
+        if d then
+            if locked() then nextCombat=0 else updateInput() end
+        end
         return
     elseif e=="GLOBAL_MOUSE_DOWN" then
         if current and menu:IsShown() and not locked() then
@@ -859,7 +986,7 @@ frame:SetScript("OnUpdate",function()
     if locked() then
         local now=GetTime()
         if now>=nextCombat then
-            nextCombat=now+.35
+            nextCombat=now+.20
             local ok,err=pcall(combatHints)
             if not ok then M.lastCombatHintError=err combatPane:Hide() end
         end
@@ -885,7 +1012,7 @@ frame:SetScript("OnUpdate",function()
     if due and now>=due and not current and not moving and not (IsMouseButtonDown and IsMouseButtonDown()) then
         due=nil
         local ok,err=pcall(collect)
-        if not ok then M.lastError=err pane:Hide() end
+        if not ok then M.lastError=err clearCombatBuffs() pane:Hide() end
         if M.updateSettings then M.updateSettings() end
     end
 end)

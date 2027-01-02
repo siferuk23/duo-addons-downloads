@@ -4,6 +4,7 @@ These are the original, unchanged ZIP files, kept for rollback and testing. For 
 
 | Release | Download |
 | --- | --- |
+| R39 beta 1 | [Duo-Addons-R39-beta1-forever.zip](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/archive/Duo-Addons-R39-beta1-forever.zip) |
 | R38 beta 1 | [Duo-Addons-R38-beta1-forever.zip](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/archive/Duo-Addons-R38-beta1-forever.zip) |
 | R37 beta 1 | [Duo-Addons-R37-beta1-forever.zip](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/archive/Duo-Addons-R37-beta1-forever.zip) |
 | R36 beta 1 | [Duo-Addons-R36-beta1-forever.zip](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/archive/Duo-Addons-R36-beta1-forever.zip) |
