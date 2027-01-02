@@ -1,10 +1,11 @@
 ## Interface: 16001
 ## Title: Duo Auction
-## Notes: Compare buyouts with Forever Leveling BiS and browse recent scans anywhere. /duoauction
-## Version: 4.3.4-beta1
+## Notes: Compare buyouts with imported stat weights or Forever Leveling BiS and browse recent scans anywhere. /duoauction
+## Version: 4.3.5-beta1
 ## OptionalDeps: ForeverLevelingBiS, Auctionator
 ## SavedVariables: DuoAuctionMarketDB
 ## SavedVariablesPerCharacter: DuoAuctionDB
+GearProfiles.lua
 DuoAuction.lua
 Builds.lua
 Effects.lua
@@ -13,5 +14,6 @@ Market.lua
 Planner.lua
 Bridge.lua
 Window.lua
+ProfileWindow.lua
 SupplyWindow.lua
 Events.lua

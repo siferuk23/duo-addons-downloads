@@ -1,5 +1,21 @@
 # Duo Addons for WoW Forever
 
+[**Download R37 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R37-beta1-forever.zip) · [**Duo Auction only (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/DuoAuction-4.3.5-beta1-forever.zip)
+
+**R37 · Beta 1 · English client**
+
+From R36, replace **DuoAuction only**, with WoW closed. Keep SavedVariables. [Installation and changes](source/START-HERE-R37.txt).
+
+## What's new in R37
+
+- **Duo Auction 4.3.5-beta1** adds an independent linear stat-weight engine and Pawn v1 scale imports for all nine classes. Open `/duoauction pawn` or Tools > Gear scoring / Pawn. Neither Pawn nor Forever Leveling BiS is required when using imported weights.
+- Save and switch up to 30 scales per character; select the matching spec, level and source rating units. Supports raw rating-point weights or already-converted per-1% weights. FLB remains available and selected by default.
+- Existing scans can be rescored without another AH visit. Results, shopping and virtual baselines do not mix imported profile revisions with FLB or other imported weights. Unsupported non-zero weights are rejected explicitly.
+- Imported scores are linear estimates, not full character simulations. Dynamic caps, set effects, procs, sockets and full weapon combinations are not modeled. No independent built-in levelling profiles are bundled yet. See [DuoAuction guide](source/DuoAuction/README.txt).
+- [Regression tests](tests/R37) pass using a Lua runtime (42 addon files parsed). In-game layout, API/stat readings and imported scores still need live verification.
+
+## Previous R36 release
+
 [**Download R36 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R36-beta1-forever.zip)
 
 **R36 · Beta 1 · English client**
@@ -82,7 +98,7 @@ R33 supersedes the old dock and Druid-only shortcut instructions below. /duohud 
 3. If migrating from DruidBuffCheck, follow START-HERE-R35.txt for the optional settings importer. Otherwise skip Upgrade-only.
 4. Check each folder has its matching .toc directly inside, e.g. `Interface/AddOns/DuoHUD/DuoHUD.toc`. Start WoW and enable your addons.
 
-Use the **R35 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
+Use the **latest R37 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
 
 ## Quick start
 
@@ -94,7 +110,7 @@ Use the **R35 download** above, not GitHub's green Code button. The old generic 
 | Duo HUD | `/duohud` | Resource blades, faction badge, party cards and levelling tools. |
 | Duo Talents | `/duotalents` | Pick a build and talent route. |
 
-Install **Forever Leveling BiS** separately for gear scoring and talent guidance. Auctionator is optional for price history.
+Install **Forever Leveling BiS** separately for the existing automatic gear scoring and talent guidance. Imported Pawn profiles in R37 do not require FLB. Auctionator is optional for price history.
 
 ## Testing R35
 

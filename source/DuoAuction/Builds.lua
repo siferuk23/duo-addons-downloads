@@ -10,6 +10,7 @@ function A.specName(s)
 end
 function A.specs(c)
     local f=A.api()
+    if A.view=="Supplies" and f and f.localPawn then return A.gearProfiles.specs[c] or {} end
     if not f or not f.GetSpecs or not f.GetWeights then
         if A.view=="Supplies" then
             local defaults={DRUID={"feral","bear","balance","restoration"},HUNTER={"beastmastery","marksmanship","survival"},MAGE={"arcane","fire","frost"},PALADIN={"holy","protection","retribution"},PRIEST={"discipline","holy","shadow"},ROGUE={"assassination","combat","subtlety"},SHAMAN={"elemental","enhancement","restoration"},WARLOCK={"affliction","demonology","destruction"},WARRIOR={"arms","fury","protection"}}
@@ -46,7 +47,7 @@ function A.pickBuild(c,s,level)
     if A.pending then return A.say("Wait for the purchase confirmation.",true) end
     if A.busy() then return A.say("Finish or stop the scan before changing builds.",true) end
     local f=A.api()
-    if A.view~="Supplies" and (not f or not f.GetSpecs or not f.GetWeights) then return A.say("Update Forever Leveling BiS to use build search.",true) end
+    if A.view~="Supplies" and (not f or not f.GetSpecs or not f.GetWeights) then return A.say("Import Pawn weights in Tools or update FLB to use build search.",true) end
     local valid=false
     for _,v in ipairs(A.specs(c)) do if v==s then valid=true break end end
     if not valid then return A.say("Choose a supported build.",true) end
@@ -81,7 +82,7 @@ function A.pickBuild(c,s,level)
 end
 function A.scoreBuild()
     if A.busy() then return end
-    if not A.api() then return A.say("Enable Forever Leveling BiS for gear scoring.",true) end
+    if not A.api() then return A.say("Import Pawn weights in Tools or enable FLB for gear scoring.",true) end
     local m=A.market.latest
     if not m or not m.raw then return A.say("Choose Scan AH once to get listings for this build.",true) end
     A.resetPlan()
@@ -157,6 +158,44 @@ local function magePower(found,body,spec)
     local general=math.max(found.spldmg or 0,damage)
     found.spldmg=math.max(0,general-found.splpwr)+school
 end
+-- Imported scales use canonical rating points, unlike legacy FLB estimates.
+-- Prefer explicit tooltip values to client aliases when they identify the units.
+local function pawnStats(found,body)
+    local P=A.gearProfiles
+    local ratingNames={hitPct="hit",critPct="critical strike",hastePct="haste",expPct="expertise",dodgePct="dodge",parryPct="parry",blockPct="block",arpPct="armor penetration"}
+    local shared,damage,heal=0,0,0
+    for line in body:gmatch("[^\n]+") do
+        if not line:find("use:",1,true) and not line:find("chance on",1,true) and not line:find("set:",1,true) then
+            local both=line:match("damage and healing.-by up to (%d+)") or line:match("spell power by (%d+)") or line:match("%+(%d+) spell power")
+            local dmg=line:match("spell damage by up to (%d+)") or line:match("spell damage by (%d+)") or line:match("%+(%d+) spell damage")
+                or line:match("damage done by magic spells and effects by up to (%d+)") or line:match("damage done by up to (%d+)")
+            local h=line:match("healing done by up to (%d+)") or line:match("healing spells.-by up to (%d+)") or line:match("%+(%d+) healing")
+            shared=math.max(shared,tonumber(both) or 0)
+            damage=math.max(damage,tonumber(dmg) or 0)
+            heal=math.max(heal,tonumber(h) or 0)
+            for stat,name in pairs(ratingNames) do
+                local pts=line:match(name.." rating by (%d+%.?%d*)") or line:match("%+(%d+%.?%d*) "..name.." rating")
+                local pct=line:match(name..".-by (%d+%.?%d*)%%") or line:match("%+(%d+%.?%d*)%% "..name)
+                if pts then found[stat]=tonumber(pts)
+                elseif pct then found[stat]=tonumber(pct)*P.factors[stat] end
+            end
+            for _,school in ipairs({"fire","frost","arcane","nature","shadow","holy"}) do
+                local amount=line:match("damage done by "..school.." spells.-by up to (%d+)") or line:match("%+(%d+) "..school.." spell damage")
+                if amount then local key=school.."Power" found[key]=math.max(found[key] or 0,tonumber(amount)) end
+            end
+        end
+    end
+    -- Some item API aliases return shared power along with damage and healing.
+    -- If the tooltip explicitly says split damage/healing, prefer those values.
+    if shared==0 and (damage>0 or heal>0) then
+        if heal>0 and damage==0 then found.splpwr=0 end
+        if heal>0 and damage>0 then found.splpwr=0 end
+    end
+    local sp=math.max(found.splpwr or 0,shared)
+    found.splpwr=sp
+    found.spldmg=math.max(0,math.max(found.spldmg or 0,damage)-sp)
+    found.splheal=math.max(0,math.max(found.splheal or 0,heal)-sp)
+end
 local function scoreLink(j,link,slot)
     local k=link.."|"..slot
     if j.scores[k]~=nil then return j.scores[k] end
@@ -164,9 +203,13 @@ local function scoreLink(j,link,slot)
     local data=read and read(link)
     if type(data)~="table" then return nil,true end
     local w=j.weights local v=0 local found={}
+    local extended={ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT="arpPct",ITEM_MOD_FIRE_SPELL_DAMAGE_SHORT="firePower",ITEM_MOD_FROST_SPELL_DAMAGE_SHORT="frostPower",ITEM_MOD_ARCANE_SPELL_DAMAGE_SHORT="arcanePower",ITEM_MOD_NATURE_SPELL_DAMAGE_SHORT="naturePower",ITEM_MOD_SHADOW_SPELL_DAMAGE_SHORT="shadowPower",ITEM_MOD_HOLY_SPELL_DAMAGE_SHORT="holyPower"}
     for key,n in pairs(data) do
-        local st=stats[key]
-        if st and type(n)=="number" then found[st]=(found[st] or 0)+n end
+        local st=stats[key] or j.pawn and extended[key]
+        if st and type(n)=="number" then
+            -- Multiple aliases for the same stat are not separate bonuses.
+            found[st]=j.pawn and math.max(found[st] or 0,n) or (found[st] or 0)+n
+        end
     end
     local body=tooltip(link)
     local function one(key,pattern)
@@ -183,7 +226,8 @@ local function scoreLink(j,link,slot)
     one("armor","(%d+) armor")
     one("atkpwr","attack power by (%d+)")
     local target=j.target or j.mageTarget
-    if target.class=="MAGE" then
+    if j.pawn then pawnStats(found,body)
+    elseif target.class=="MAGE" then
         magePower(found,body,target.spec)
     else
     if not found.splpwr then found.splpwr=tonumber(body:match("spell power by (%d+)")) or tonumber(body:match("damage and healing.-by up to (%d+)")) end
@@ -192,12 +236,14 @@ local function scoreLink(j,link,slot)
     end
     one("feratkpwr","attack power.-cat.-by (%d+)")
     one("manargn","restores (%d+) mana per 5 sec")
+    if not j.pawn then
     one("critPct","chance to.-critical.-by (%d+%.?%d*)%%")
     one("hitPct","chance to hit by (%d+%.?%d*)%%")
     one("expPct","expertise by (%d+%.?%d*)%%")
     one("dodgePct","chance to dodge by (%d+%.?%d*)%%")
     one("parryPct","chance to parry by (%d+%.?%d*)%%")
     one("blockPct","chance to block by (%d+%.?%d*)%%")
+    end
     for stat,n in pairs(found) do
         local weight=w[stat]
         if weight==nil and (stat=="splheal" or stat=="spldmg") then weight=w.splpwr end
@@ -211,7 +257,7 @@ local function scoreLink(j,link,slot)
         local speed=tonumber(body:match("speed%s+(%d+%.?%d*)"))
         local ref=w[wk("speedRef")] or (slot==18 and 2.8 or loc=="INVTYPE_2HWEAPON" and 3.3 or 2.4)
         local extra=speed and 10*(speed-ref)*(w[wk("speed")] or 0) or 0
-        v=v+math.max(0,dps*(w[wk("dps")] or 0)+extra)
+        v=v+(j.pawn and dps*(w[wk("dps")] or 0) or math.max(0,dps*(w[wk("dps")] or 0)+extra))
     end
     j.scores[k]=v return v
 end
@@ -249,6 +295,23 @@ function A.prepareMage(j)
     j.mageTarget={class="MAGE",level=j.level,spec=spec}
     j.estimate=true j.flexible=true j.weights=w j.scores={}
 end
+function A.preparePawn(j,t)
+    local p=A.gearProfiles.active()
+    t=t or {class=select(2,UnitClass("player")),spec=p and p.spec,level=A.playerLevel()}
+    if not p or p.class~=t.class or p.spec~=t.spec or p.level~=t.level then
+        A.cancel("Selected Pawn scale is for another level/spec. Import or select matching weights in Tools.")
+        return false
+    end
+    j.level=t.level j.mageTarget=t
+    j.pawn=true j.scoreSource="pawn" j.pawnRevision=p.revision
+    j.profile="Pawn: "..p.name.." / "..A.specName(p.spec)
+    j.setup=j.setup or defaultSetup(t)
+    local c=t.class
+    j.flexible=c=="MAGE" or c=="PRIEST" or c=="WARLOCK" or c=="DRUID" or c=="SHAMAN" and t.spec~="enhancement" or c=="PALADIN" and t.spec=="holy"
+    if j.flexible and j.worn[16] and select(4,C_Item.GetItemInfoInstant(j.worn[16]))=="INVTYPE_2HWEAPON" then j.setup="twohand" end
+    j.estimate=true j.weights=p.weights j.scores={} j.later=t.level==60
+    return true
+end
 function A.prepareBuild(j)
     local t=A.target
     local f=A.api()
@@ -268,6 +331,7 @@ function A.prepareBuild(j)
         j.flexible=true
         if j.worn[16] and select(4,C_Item.GetItemInfoInstant(j.worn[16]))=="INVTYPE_2HWEAPON" then j.setup="twohand" end
     end
+    if f.localPawn then return A.preparePawn(j,t) end
     -- Exact FLB scoring when the selected line really compares worn gear.
     local lines=f.GetSpecLines and f.GetSpecLines() or {}
     if c~="MAGE" and t.character==A.me and t.level==A.playerLevel() then
@@ -285,7 +349,7 @@ function A.prepareBuild(j)
 end
 function A.scoreBuildItem(j,v,slots,titles,req)
     if not req then return true end
-    if req>60 or not eligible(j,v,req) then return end
+    if req>60 or j.pawn and req>j.level or not eligible(j,v,req) then return end
     local pair=slots[v.kind]
     local both=v.kind=="2HWEAPON"
     local slot,best,upper
@@ -303,5 +367,5 @@ function A.scoreBuildItem(j,v,slots,titles,req)
     local delta=new-best
     j.out[#j.out+1]={count=v.count or 1,second=#pair==2 and not both and new-upper or nil,
         base=best,req=req,id=v.id,name=v.name,icon=v.icon,link=v.link,kind=v.kind,price=v.price,
-        slot=both and "Two-hand" or slot,delta=delta,gain=best>0 and 100*delta/best or nil,estimate=true}
+        slot=both and "Two-hand" or slot,delta=delta,gain=best>0 and 100*delta/best or nil,estimate=true,scoreSource=j.scoreSource,pawnRevision=j.pawnRevision}
 end

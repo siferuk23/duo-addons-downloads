@@ -6,6 +6,9 @@ A.categories={"All slots","Head","Neck","Shoulders","Back","Chest","Wrists","Han
 local function now() return (GetServerTime and GetServerTime()) or time() end
 A.now=now
 function A.api()
+    if A.db and A.db.gearEngine=="pawn" then
+        return A.gearProfiles.active() and A.gearProfiles.api or nil
+    end
     local f=ForeverLevelingBiS_API
     if f and f.GetGain and f.ScoreItem then return f end
 end
@@ -70,7 +73,12 @@ function A.init()
     A.setLevel(d.reopen and d.reopenLevel or "")
     d.reopenLevel=nil
 end
-function A.current() if A.target then return A.targetSnapshot end return A.alt or A.db.history[A.db.index] end
+function A.current()
+    if A.target then return A.targetSnapshot end
+    if A.alt then return A.alt end
+    local s=A.db.history[A.db.index]
+    if A.gearProfiles.snapshotMatches(s) then return s end
+end
 function A.remaining() return math.max(0,math.min(900,(A.db.ready or 0)-now())) end
 function A.busy() return A.wait or A.job end
 function A.amount(input,price)
@@ -175,7 +183,7 @@ function A.recover()
     if A.busy() then return end
     if A.planning then return say("Finish or stop the plan first.",true) end
     if not A.open then return say("Visit an auctioneer to read the client snapshot.",true) end
-    if not A.api() and A.view~="Supplies" then return say("Enable Forever Leveling BiS for gear, or choose Supplies.",true) end
+    if not A.api() and A.view~="Supplies" then return say("Import Pawn weights in Tools, enable FLB, or choose Supplies.",true) end
     local n=snapshotCount()
     if n==0 then return say("No snapshot in the client. Use saved results or Scan AH.",true) end
     A.wait={cached=true,n=n,changed=GetTime(),started=GetTime(),poll=0}
@@ -187,7 +195,7 @@ function A.request()
     if A.busy() then return end
     if A.planning then return say("Finish or stop the plan first.",true) end
     if not A.open then return say("Visit an auctioneer to request a new scan.",true) end
-    if not A.api() and A.view~="Supplies" then return say("Enable Forever Leveling BiS for gear, or choose Supplies.",true) end
+    if not A.api() and A.view~="Supplies" then return say("Import Pawn weights in Tools, enable FLB, or choose Supplies.",true) end
     if A.remaining()>0 then return say("Full scan on cooldown. Change any filter or use Recover.",true) end
     if not AH or not AH.ReplicateItems then return say("This client does not expose full auction scans.",true) end
     if AH.IsThrottledMessageSystemReady and not AH.IsThrottledMessageSystemReady() then
@@ -275,6 +283,7 @@ local function prepare(j)
     j.queue={} j.pending={} j.stage="score" j.index=1 j.round=1 j.out={}
     for _,v in pairs(j.raw) do j.queue[#j.queue+1]=v end
     if A.target then return A.prepareBuild(j) end
+    if A.api() and A.api().localPawn then return A.preparePawn(j) end
     j.level=A.playerLevel()
     j.profile,j.setup=profile()
     A.prepareMage(j)
@@ -286,7 +295,7 @@ function A.sharedScan()
     if A.target then return A.scoreBuild() end
     if A.busy() then return end
     if A.alt then return A.say("Log into "..A.who.." to refresh that profile.",true) end
-    if not A.api() then return A.say("Enable Forever Leveling BiS to score the shared scan.",true) end
+    if not A.api() then return A.say("Import Pawn weights in Tools or enable FLB to score the shared scan.",true) end
     local m=A.market.latest
     if not m then return A.say("Scan at an auctioneer on any character first.",true) end
     local j={missing=0,raw=m.raw,stamp=m.stamp,place=m.place,shared=true}
@@ -298,9 +307,9 @@ function A.rescore()
     if A.target then return A.scoreBuild() end
     if A.alt then return A.say("Log into "..A.who.." and use Score shared to update gear.",true) end
     if A.busy() then return end
-    if not A.api() then return say("Enable Forever Leveling BiS to update gear scores.",true) end
+    if not A.api() then return say("Import Pawn weights in Tools or enable FLB to update gear scores.",true) end
     local s=A.current()
-    if not s then return A.recover() end
+    if not s then if A.market.latest then return A.sharedScan() end return A.recover() end
     local full=A.full and A.full.snapshot==s
     local j={missing=0,raw=full and A.full.raw or s.rows,base=s,stamp=s.stamp,place=s.place,partial=not full}
     A.job=j
@@ -376,7 +385,7 @@ local function finish(j)
     end
     if j.base and unresolved>0 then return A.cancel("Some items were unavailable. Keeping previous scores. Retry Rescore.") end
     local s={rows=j.out,levels=true,estimate=j.estimate,future=j.later and (not j.partial or j.base.future) or false,
-        profile=j.profile,setup=j.setup,stamp=j.stamp,place=j.place,level=j.level,missing=unresolved,partial=j.partial}
+        profile=j.profile,scoreSource=j.scoreSource,pawnRevision=j.pawnRevision,setup=j.setup,stamp=j.stamp,place=j.place,level=j.level,missing=unresolved,partial=j.partial}
     if j.target then
         s.estimate=j.estimate s.preview=j.preview
         A.targetSnapshot=s
@@ -401,7 +410,7 @@ local function finish(j)
     if j.shared then say("Updated "..A.me.." using the shared scan."..suffix)
     elseif j.base then say("Scores updated. Prices are from the original scan."..suffix)
     elseif not j.fresh then say("Client snapshot recovered. Original price age unknown."..suffix)
-    elseif not s.future and j.level<60 then say("Current gear only. Update Forever Leveling BiS for future gear."..suffix,true)
+    elseif not s.future and j.level<60 then say((j.pawn and "Current-level gear only. Pawn scales are level-specific." or "Current gear only. Update Forever Leveling BiS for future gear.")..suffix,true)
     else say(#(A.list or {}).." shown. Save & reload to keep this scan."..suffix) end
     closeAfterScan(j)
 end
@@ -437,7 +446,7 @@ function A.step()
                 if j.supplyOnly or not A.api() then
                     A.job=nil
                     A.render()
-                    say("Supply listings saved. Gear scoring requires Forever Leveling BiS.")
+                    say("Supply listings saved. Gear scoring needs imported Pawn weights or FLB.")
                     closeAfterScan(j)
                     return
                 end

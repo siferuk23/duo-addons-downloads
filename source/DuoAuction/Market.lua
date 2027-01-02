@@ -285,7 +285,7 @@ local function virtualSlots()
     local scores={}
     if A.target then return scores end
     for _,v in pairs(A.person.bought) do
-        if v.virtual and v.slot and v.base and v.delta then
+        if v.virtual and v.slot and v.base and v.delta and A.gearProfiles.rowMatches(v,A.current()) then
             scores[v.slot]=math.max(scores[v.slot] or 0,v.base+v.delta)
         end
     end
@@ -294,6 +294,7 @@ end
 function A.virtual(v)
     if A.target then return A.say("Virtual baselines are disabled in custom build search. Equip and Rescore instead.",true) end
     if not v or not A.person.bought[key(v)] then return end
+    if not A.gearProfiles.rowMatches(v,A.current()) then return A.say("Purchase scored with different weights. Equip and Rescore instead.",true) end
     if v.slot=="Rings" or v.slot=="Trinkets" or v.slot:find("hand") or not v.base then
         return A.say("Equip this item and use Rescore for paired slots.",true)
     end
@@ -343,16 +344,19 @@ function A.filter()
     if A.view=="Shopping" then
         local latest=A.market.latest
         local activeRows={}
-        if A.target and A.current() then
+        if A.current() then
             for _,v in ipairs(A.current().rows) do activeRows[key(v)]=v end
         end
         for k,v in pairs(A.person.cart) do
             local quote=latest and latest.raw[k]
             local t=quote and repriced(v,quote) or copy(v)
             t.absent=not quote
-            if A.target then
+            if A.target or not A.gearProfiles.rowMatches(v,A.current()) then
                 local a=activeRows[k]
-                if a then t.base=a.base t.delta=a.delta t.gain=a.gain else t.unscored=true t.gain=nil end
+                if a then
+                    t.base=a.base t.delta=a.delta t.gain=a.gain
+                    t.scoreSource=a.scoreSource t.pawnRevision=a.pawnRevision t.estimate=a.estimate
+                else t.unscored=true t.gain=nil end
             end
             if not A.owned(t) then
                 if quote then A.listCost=A.listCost+t.price else A.missing=A.missing+1 end

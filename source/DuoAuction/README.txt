@@ -1,9 +1,40 @@
-DUO AUCTION   |   4.3.4-beta1   |   WoW Forever   |   /duoauction
+DUO AUCTION   |   4.3.5-beta1   |   WoW Forever   |   /duoauction
 
 Install DuoAuction in _forever_\Interface\AddOns with the .toc immediately
 inside DuoAuction. Keep your WTF folder. Select the right spec and weapon
-setup in Forever Leveling BiS. Enable it for gear scanning and scoring. Supplies works independently. Already
+setup in Forever Leveling BiS, or import your own Pawn weights as below. Supplies works independently. Already
 saved results can be viewed without it. Auctionator is optional.
+
+CUSTOM WEIGHTS / PAWN (R37 BETA)
+1. At https://www.wowsims.com/forever/ simulate your actual gear, spec and
+   encounter; copy the Pawn scale export. You can also copy a custom scale
+   from Pawn or write a Pawn v1 string with numbers you have calculated.
+2. Open /duoauction pawn (or Tools > Gear scoring / Pawn).
+3. Choose the matching spec and level. Choose the weight unit explicitly:
+   per rating point for raw simulator weights, per 1% for converted
+   percentage weights. Check the source: some Pawn scales use per 1%.
+4. Paste the string and Import and use. Save up to 30 profiles per
+   character; Prev/Next and Use selected profile switch between them.
+   Matching name/spec/level replaces the saved profile. FLB remains
+   selectable and is the default on existing/new installations.
+5. Use Tools > Score shared to score the most recent full auction scan.
+   If no gear scan is saved, Scan AH at an auctioneer. Saved scores are
+   isolated by profile revision; old shopping/purchase scores cannot
+   become virtual baselines for a different source.
+   
+   Imported weighting works without Pawn or FLB installed. It is a
+   linear estimate, not a full gear sim. Unsupported non-zero weights
+   are rejected rather than silently discarded. Current level must match
+   for actual equipped-gear scoring. Build previews may use the saved
+   scale for that level. No dynamic caps, proc/set effects, sockets,
+   or full weapon-combination optimisation. English tooltips only.
+   Standard static stat coverage; custom weapon restrictions and newer
+   expansion stats are not supported. No built-in Duo-generated
+   levelling weights are shipped yet; use FLB or a custom scale.
+   Combat rating conversions use the Forever simulator's client-data table:
+   https://github.com/wowsims/forever/blob/master/assets/db_inputs/basestats-forever/CombatRatings.txt
+   Independent original parser/scoring integration; no Pawn code or
+   other addon stat-weight table copied. Live-client verification needed.
 
 MAGE SCORING IN R30
 With a supported Forever Leveling BiS build and weights, Mage scores are

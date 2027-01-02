@@ -101,7 +101,7 @@ local function menu(x,y,w,h)
     skin(f,"Window") f:Hide()
     menus[#menus+1]=f return f
 end
-local tools=menu(362,48,204,393)
+local tools=menu(362,48,204,425)
 local filters=menu(342,194,224,207)
 local slots=menu(18,154,464,220)
 local sources=menu(132,154,184,118)
@@ -227,7 +227,7 @@ local buildSelect=btn(p,268,13,93,30,"Build  >",function()
     local was=buildsMenu:IsShown() blur() closeMenus()
     if was then return end
     local f=A.api()
-    if (not f or not f.GetSpecs or not f.GetWeights) and A.view~="Supplies" then return A.say("Update Forever Leveling BiS to use build search.",true) end
+    if (not f or not f.GetSpecs or not f.GetWeights) and A.view~="Supplies" then return A.say("Import Pawn weights in Tools or update FLB to use build search.",true) end
     local gear=A.market.people[A.who].gear
     fillBuilds(A.target and A.target.class or gear and gear.class or select(2,UnitClass("player")))
     cover:Show() buildsMenu:Show()
@@ -272,6 +272,7 @@ local external=tool(257,"Auctionator",A.historyToggle,"Use Auctionator history a
 local auto=tool(289,"Close after scan",function() A.db.closeAfter=not A.db.closeAfter A.status() end,"Close the AH after a fresh scan. Speak to the auctioneer again to buy.")
 local dock=tool(321,"AH dock",function() A.db.docked=not A.db.docked A.show() end,"Attach to the AH while it is open. /duoauction still works on the road.")
 tool(353,"Close AH now",A.closeAH)
+tool(385,"Gear scoring / Pawn",function() A.openProfiles() end,"Import or select personal stat weights, or use Forever Leveling BiS.")
 function A.dock()
     if not AuctionHouseFrame or A.launch then return end
     A.launch=btn(AuctionHouseFrame,6,-34,104,29,"Duo Auction",function()
@@ -537,9 +538,10 @@ local function itemTip(b)
         if A.target then
             GameTooltip:AddLine(A.className(A.target.class).." / "..A.specName(A.target.spec).." at level "..A.target.level, .45,.93,.80)
             if A.target.fromLevel and A.target.level<A.target.fromLevel then GameTooltip:AddLine("Endgame build intended for level "..A.target.fromLevel.."+; weights may reflect that level.",1,.8,.44,true) end
-            if v.unscored then GameTooltip:AddLine("Saved using another score; not re-evaluated for this build.",1,.8,.44,true)
-            elseif v.estimate then GameTooltip:AddLine("Estimated from FLB weights. Caps, procs, racials and some effects are not modeled.",1,.8,.44,true) end
+            if not v.unscored and v.estimate and v.scoreSource~="pawn" then GameTooltip:AddLine("Estimated from FLB weights. Caps, procs, racials and some effects are not modeled.",1,.8,.44,true) end
         elseif A.alt then GameTooltip:AddLine("Duo scores for "..A.who..". Other addons may show your own spec.",1,.8,.44,true) end
+        if v.unscored then GameTooltip:AddLine("Saved using another score; not re-evaluated for this profile.",1,.8,.44,true) end
+        if v.scoreSource=="pawn" and not v.unscored then GameTooltip:AddLine("Duo Pawn-weight estimate. Not a full simulation; caps, procs, sets and some effects are not modeled.",1,.8,.44,true) end
         GameTooltip:AddLine("Right-click to pin. Alt-click to mark or undo.",1,.8,.44)
         GameTooltip:Show()
     end)
@@ -616,7 +618,7 @@ function A.status()
         elseif A.view=="Plan" then local _,hi=A.planRange() high=hi end
         if s and not s.levels then m="Legacy scan. Use Tools > Recover or Scan AH to add levels."
         elseif s and high and high>A.viewLevel() and not s.future then
-            m="Update Forever Leveling BiS and recover or scan for future gear."
+            m=s.scoreSource=="pawn" and "Pawn scales are level-specific. Select a matching level profile." or "Update Forever Leveling BiS and recover or scan for future gear."
         end
     end
     m=A.invalid or m
@@ -749,6 +751,11 @@ function A.render()
         hintText="Saved scores only. Refresh on "..A.who.."."
     elseif snap and snap.profile then
         hintText=snap.profile.."    /    Scored at level "..snap.level
+    elseif A.gearProfiles.active() then
+        local scale=A.gearProfiles.active()
+        hintText=scale.level~=A.playerLevel() and ("Pawn scale is for level "..scale.level.."; import matching weights.") or ("Pawn: "..scale.name.."  /  Lv "..scale.level.."  /  Score shared")
+    elseif not A.api() then
+        hintText="Gear scoring: import Pawn weights in Tools or enable FLB."
     end
     searchHint:SetText(hintText)
     footer:SetText(A.alt and not A.target and "Saved profile" or (#(A.list or {}).." found  /  Right-click to save"))
