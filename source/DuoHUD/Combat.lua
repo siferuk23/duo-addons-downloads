@@ -814,7 +814,14 @@ local function makeRow(i)
         for _,e in ipairs(a.dispelActions or {}) do
             GameTooltip:AddLine(e.full.."   "..e.name,1,1,1)
         end
-        if a.dispelActions and #a.dispelActions>0 then
+        for _,e in ipairs(a.buffActions or {}) do
+            GameTooltip:AddLine(e.full.."   "..e.spell,1,.83,.39)
+            if e.group then GameTooltip:AddLine("Group buff; may also affect you.",.88,.77,.57) end
+        end
+        if a.buffActions and #a.buffActions>0 then
+            GameTooltip:AddLine("Works in combat. Buff actions are prepared before combat, not chosen by missing auras.",.7,.85,.85,true)
+        end
+        if (a.dispelActions and #a.dispelActions>0) or (a.buffActions and #a.buffActions>0) then
             GameTooltip:AddLine("Casts on this party member; normal range, form and cooldown apply.",.7,.85,.85,true)
         end
         GameTooltip:Show()
@@ -841,7 +848,9 @@ local function configure(a,slot,total,x,y,demo)
     local btn=a.button
     local clicks=A.druid and A.db.quickCast and A.enabled("partyClicks") and A.trained(774)
     local plan,map=A.partyDispelPlan()
-    local key=table.concat({x,y,slot,total,A.db.fade,tostring(demo),tostring(clicks),A.partyDispelSignature(plan),tostring(A.enabled("partyClicks"))},"/")
+    local buffs,modifier,reason={},nil,nil
+    if slot>0 and not demo then buffs,modifier,reason=A.partyBuffPlan(a.unit) end
+    local key=table.concat({x,y,slot,total,A.db.fade,tostring(demo),tostring(clicks),A.partyDispelSignature(plan),A.partyBuffSignature(buffs,modifier),tostring(A.enabled("partyClicks"))},"/")
     if key==a.key then return end
     if a.watching then pcall(UnregisterUnitWatch,btn) a.watching=false end
     btn:Hide()
@@ -855,9 +864,9 @@ local function configure(a,slot,total,x,y,demo)
         else
             btn:ClearAllPoints() btn:SetPoint("CENTER",UIParent,"CENTER",x,y+off)
             a.f:SetPoint("CENTER",btn,"CENTER",0,0)
-            btn:SetAttribute("shift-type1",clicks and "spell" or nil)
-            btn:SetAttribute("shift-spell1",clicks and "Rejuvenation" or nil)
             A.bindPartyDispels(a,plan,map)
+            A.bindPartyBuffs(a,buffs,modifier,clicks)
+            if #buffs>0 then A.partyBuffNotice(modifier,reason) end
             btn:EnableMouse(A.enabled("partyClicks"))
             btn:SetAlpha(A.db.fade/100)
             if RegisterUnitWatch and UnregisterUnitWatch then
@@ -1026,7 +1035,7 @@ local demoRows={
 }
 local function drawMember(a,i)
     local u=a.unit
-    local previewBuffs={DRUID={"MotW"},PRIEST={"PW:F","DS"},MAGE={"AI"},PALADIN={"BoM"},WARRIOR={"BS"}}
+    local previewBuffs={DRUID={"MotW","Thorns"},PRIEST={"PW:F","DS"},MAGE={"AI"},PALADIN={"BoM"},WARRIOR={"BS"}}
     local sample=A.demo and i==1 and previewBuffs[A.class] or nil
     for j,b in ipairs(a.previewBadges) do
         b.label:SetText(sample and sample[j] or "")
@@ -1078,10 +1087,22 @@ local function drawMember(a,i)
         local okBuff,missing,list=pcall(A.partyBuffNeed,u)
         if okBuff then need,needs=missing,list end
     end
+    local buffHint,leftBuff,rightBuff,buffModifier
     if not demo and (InCombatLockdown() or not a.buffButtons) and needs then
         for j,b in ipairs(a.previewBadges) do
-            if needs[j] then b.label:SetText(needs[j].label) b.label:SetTextColor(1,.83,.39) b:Show() end
+            if needs[j] then
+                local action=A.partyBuffCardHint(a,needs[j])
+                b.label:SetText(needs[j].label..(action and (action.button==1 and " L" or " R") or ""))
+                b.label:SetTextColor(1,.83,.39) b:Show()
+                if action then
+                    buffModifier=action.modifier
+                    if action.button==1 then leftBuff=true else rightBuff=true end
+                end
+            end
         end
+    end
+    if buffModifier then
+        buffHint=A.partyBuffKeyLabel(buffModifier).." + "..(leftBuff and rightBuff and "L/R" or leftBuff and "L" or "R").." on card"
     end
     if not updateBuffButtons(a,needs) and need then
         if fx=="" then fx=need else status=need end
@@ -1093,6 +1114,7 @@ local function drawMember(a,i)
     partyAlert(a,cc,dispel,dispelKind,ccInfo,cooldown,id)
     if cc or dispel then status=""
     elseif status=="" then status=fx end
+    if buffHint and status=="" then status=buffHint end
     if status=="Same" then status="Same target" elseif status=="Split" then status="Split target" end
     a.sync:SetText(status)
     if status:find("^Need ") then a.sync:SetTextColor(1,.7,.25)

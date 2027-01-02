@@ -308,7 +308,7 @@ render=function()
         end
         opt(9,"Party settings   1 / 2","Clicks & alerts",function() page=2 end)
     elseif current==9 then
-        hint:SetText("Left-click targets. Right/middle-click use learned dispels on the clicked card; hover for exact controls. Normal range and form rules apply.")
+        hint:SetText("Left-click targets. Right/middle-click dispel. Use the buff modifier + left/right on the card in combat; hover for exact spells. Normal range/form apply.")
         toggle(1,"Clickable health cards","partyClicks")
         if A.druid then
             flag(2,"Shift + left: Rejuvenation","quickCast")
@@ -323,7 +323,7 @@ render=function()
             for i,k in ipairs(order) do if k==wanted then d.partyBuffKey=order[i%#order+1] return end end
             d.partyBuffKey="auto"
         end)
-        if reason then hint:SetText(reason..". Party buffs use "..A.partyBuffKeyLabel(modifier).." + click when available. Game self-cast settings stay unchanged.") end
+        if reason then hint:SetText(reason..". Party buffs use "..A.partyBuffKeyLabel(modifier).." + left/right-click on the card when available. Game self-cast settings stay unchanged.") end
         toggle(4,"Show click hints on hover","clickTips")
         flag(5,"Sound when crowd control begins","ccSound")
         opt(6,"Restore hidden party members","Show all",function() d.hiddenParty={} d.off.partner=false d.off.group=false end)
@@ -477,7 +477,7 @@ function A.command(msg)
     if k=="forecast" then A.message(A.forecastStatus()) return end
     if k=="debug" then
         A.message(A.forecastStatus())
-        A.message("7.6.6 beta 1   "..A.db.mode.."   "..A.db.side)
+        A.message("7.6.7 beta 1   "..A.db.mode.."   "..A.db.side)
         local state,value=A.shieldStatus()
         A.message("Absorbs: "..state..(value and " | "..value or ""))
         A.message(A.shieldDebug())

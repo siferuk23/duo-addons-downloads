@@ -1,3 +1,31 @@
+NEW IN R39
+- DuoHUD 7.6.7-beta1: combat-safe class buff clicks on the existing party
+  health cards, not on the small missing-buff badges during combat.
+  Alt + left-click casts the prepared primary buff; Alt + right-click
+  casts a prepared secondary buff. Ctrl or Shift is used if Alt conflicts
+  with the game's cast shortcuts. Hover a card for its exact current binds.
+  Existing plain left target, dispels and optional Shift Rejuvenation remain.
+- Druid: Mark/Gift of the Wild and Thorns. Priest: Fortitude/Prayer and
+  Divine Spirit/Prayer. Mage: Arcane Intellect/Brilliance. Paladin: one
+  suitable learned blessing (Kings preferred; otherwise Wisdom/Might).
+  Warrior: Battle Shout (or supported learned alternative) on yourself to
+  buff nearby party members. Other classes have no ordinary targetable
+  buff in this list; situational or detrimental effects are not added.
+- Spell and target are prepared out of combat regardless of missing auras.
+  Group spell selection uses available reagents when prepared. No automatic
+  reassignment in combat if reagents, talents or roster change; the tooltip
+  shows the actual prepared action. Normal client range, line of sight,
+  form, GCD and reagent checks apply. No global self-cast setting changed.
+- During combat the small gold badges are visual: L/R indicate the matching
+  card click; ? means last confirmed missing, not current confirmation.
+  Outside combat the previous clickable warnings still work as before.
+  Personal supplies and reactive alerts remain advisory in combat.
+- From R38, R37 or R36, replace DuoHUD only. The small R39 HUD patch updates
+  only changed files for a working R36-R38 HUD; use the full ZIP for a clean
+  installation. No saved-variable reset.
+- Lua simulation and regression tests pass; live casting and visual
+  behaviour still need verification in the actual Forever client.
+
 NEW IN R36
 - DuoHUD 7.6.6-beta1: party names use the client font and a verified public
   roster-name cache; private or empty names fall back to the last confirmed
@@ -172,7 +200,7 @@ RETAINED FROM R28 (includes R25–R27 changes)
 - From R28, replace only DuoHUD; no reset required.
 
 
-DUO HUD   |   7.6.6-beta1   |   WoW Forever   |   /duohud
+DUO HUD   |   7.6.7-beta1   |   WoW Forever   |   /duohud
 WoW Forever 1.60.1, English client, all nine classes
 With the separate Duo modules enabled, their controls take precedence.
 Use /duosupplies for camera-safe Alt-click buff reminders. Change the

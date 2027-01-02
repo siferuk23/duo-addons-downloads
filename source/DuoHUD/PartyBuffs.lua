@@ -2,7 +2,7 @@
 local _,A=...
 if not A.active then return end
 local families={
-    DRUID={{"MotW","Mark of the Wild","Gift of the Wild"}},
+    DRUID={{"MotW","Mark of the Wild","Gift of the Wild"},{"Thorns","Thorns"}},
     MAGE={{"AI","Arcane Intellect","Arcane Brilliance"}},
     PRIEST={{"PW:F","Power Word: Fortitude","Prayer of Fortitude"},{"DS","Divine Spirit","Prayer of Spirit"}},
     WARRIOR={{"BS","Battle Shout","Commanding Shout"}},
@@ -13,6 +13,7 @@ local families={
 local rankIDs={
     ["Mark of the Wild"]={1126,5232,6756,5234,8907,9884,9885},
     ["Gift of the Wild"]={21849,21850},
+    ["Thorns"]={467,782,1075,8914,9756,9910},
     ["Prayer of Fortitude"]={21562,21564},
     ["Prayer of Spirit"]={27681},
     ["Arcane Brilliance"]={23028},
@@ -102,7 +103,7 @@ local function choice(group,u)
         if knownSpells[name] then
             local r=groupReagent(name)
             local isGroup=r~=nil
-            local item={label=abbreviations[name] or group[1],spell=name,
+            local item={label=abbreviations[name] or group[1],spell=name,family=group[1],
                 unit=A.class=="WARRIOR" and "player" or u,group=isGroup or A.class=="WARRIOR",
                 cast=not isGroup or hasReagent(r)}
             if item.cast then return item end
@@ -131,15 +132,45 @@ function A.partyBuffModifier()
             end
         end
     end
+    -- The optional existing Druid heal shortcut owns Shift-left. Do not
+    -- silently overwrite it even when the game itself has no Shift bind.
+    if A.class=="DRUID" and A.db and A.db.quickCast and A.trained(774) then
+        reserved.shift=reserved.shift or "REJUVENATION"
+    end
     for _,k in ipairs({preferred,"alt","ctrl","shift"}) do
         if not reserved[k] then
             local conflict=reserved[preferred]
-            return k,conflict and (keyNames[preferred].." is assigned to "..({SELFCAST="Self Cast",FOCUSCAST="Focus Cast",MOUSEOVERCAST="Mouseover Cast"})[conflict]) or nil
+            return k,conflict and (keyNames[preferred].." is assigned to "..({SELFCAST="Self Cast",FOCUSCAST="Focus Cast",MOUSEOVERCAST="Mouseover Cast",REJUVENATION="Rejuvenation"})[conflict]) or nil
         end
     end
-    return nil,"All three modifiers are assigned to game cast shortcuts"
+    return nil,"All three modifiers are assigned to cast shortcuts"
 end
 function A.partyBuffKeyLabel(key) return keyNames[key] or "Unavailable" end
+
+-- Plan actions for the existing, secure party cards BEFORE combat. Missing
+-- aura state must never choose or change a protected spell. Select one
+-- action per family; group spells are preferred only while reagents exist.
+-- A Paladin has one ordinary blessing family; do not offer a second spell
+-- that would overwrite it. Situational buffs with drawbacks are excluded.
+local secondary={Thorns=true,DS=true}
+function A.partyBuffPlan(u)
+    local plan={}
+    if not A.enabled("partyClicks") or not A.enabled("checkBuff") then return plan end
+    if type(u)~="string" or not u:match("^party[1-4]$") then return plan end
+    local modifier,reason=A.partyBuffModifier()
+    if not modifier then return plan,nil,reason end
+    for _,group in ipairs(give) do
+        local item=choice(group,u)
+        if item and item.cast then
+            item.family=group[1]
+            item.button=secondary[group[1]] and 2 or 1
+            item.modifier=modifier
+            item.full=A.partyBuffKeyLabel(modifier).." + "..(item.button==1 and "left-click" or "right-click")
+            plan[#plan+1]=item
+        end
+    end
+    return plan,modifier,reason
+end
 local lastNotice
 function A.partyBuffNotice(key,reason)
     local state=(key or "none")..":"..(reason or "")
@@ -157,6 +188,10 @@ function A.partyBuffDebug()
     for i=1,math.min(4,GetNumSubgroupMembers()) do
         local u="party"..i
         out[#out+1]=u..": "..(states[u] or "not sampled")
+        local card=A.partyMembers and A.partyMembers[i]
+        if card then
+            for _,e in ipairs(card.buffActions or {}) do out[#out+1]=u.." "..e.full.." -> "..e.spell end
+        end
     end
     return table.concat(out," | ")
 end
