@@ -1,3 +1,21 @@
+NEW IN R41 (1.6.4-beta1)
+Adaptive early renewal warnings for maintained personal class buffs and
+eligible food, elixirs, scrolls and temporary weapon enchants. Default:
+the final 10% of the observed aura duration, capped at 120 seconds.
+For a 5m buff this is 30s; 15m is 90s; 30m or longer is 120s.
+An amber rim and countdown distinguish expiring from missing buffs.
+Refresh clears the warning; it can appear without a new aura event.
+Only actual Well Fed counts as food coverage, not the eating animation.
+Existing choices, stock, pins, role and conflict rules still apply.
+Weapon enchants use the longest observed remaining duration as a lower
+bound; if applied before login the warning may be shorter. Unknown or
+permanent aura durations do not generate speculative early warnings.
+The same readable-timer logic runs in combat. R40 secure personal class
+buff modifier clicks are unchanged; consumable reminders are advisory
+in combat. /duosupplies early 0-300 sets the maximum in seconds (0 off);
+ /duosupplies early on restores the default 120s cap.
+No save reset. Mocked client tests passed; live confirmation needed.
+
 NEW IN R40 (1.6.3-beta1)
 Personal class buff clicks during combat. Hold the configured interaction
 modifier (Alt by default) to reveal the pre-bound secure spell controls
@@ -27,7 +45,7 @@ mocked secure visibility driver; live WoW Forever verification is needed.
 NEW IN R36 (1.6.2-beta1)
 Non-clickable combat reminder mirror. Maintained class buffs update when aura data is readable; ? means last known missing or an inventory snapshot. Secure item/spell actions and menus remain outside combat only. Existing positions, filters, collapse and item preferences are unchanged.
 
-DUO SUPPLIES   |   1.6.3-beta1   |   WoW Forever   |   /duosupplies
+DUO SUPPLIES   |   1.6.4-beta1   |   WoW Forever   |   /duosupplies
 
 Short global and wand recovery timers no longer shade reminder icons.
 

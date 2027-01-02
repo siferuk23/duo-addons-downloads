@@ -19,7 +19,7 @@ local function better(a,b)
     if a.name~=b.name then return a.name<b.name end
     return a.id<b.id
 end
-function M.selectGroups(d,groups,active,coverage)
+function M.selectGroups(d,groups,active,coverage,renewalContext)
     local suggested=d.watchMode=="suggested"
     local ready={}
     for k,g in pairs(groups) do
@@ -69,22 +69,45 @@ function M.selectGroups(d,groups,active,coverage)
         if a.list[1].score~=b.list[1].score then return a.list[1].score>b.list[1].score end
         return a.key<b.key
     end)
-    local list,auto,claimed={},0,{}
+    local list,watch,auto,claimed={},{},0,{}
     for _,g in ipairs(ready) do
         local extra=suggested and g.rank>0 and not g.manual
         if not extra or auto<2 then
-            local eligible={}
+            local eligible,renewing={},{}
+            local renewals=E.groupRenewals(g,renewalContext)
             for _,v in ipairs(g.list) do
                 if not v.spell then M.suggested[v.id]=true end
-                if not E.conflicts(coverage,v.families) and not E.conflicts(claimed,v.families) then
+                if renewals[v.id] and not E.conflicts(claimed,v.families) then
+                    renewing[#renewing+1]=v
+                elseif not active[g.key] and not E.conflicts(coverage,v.families) and not E.conflicts(claimed,v.families) then
                     eligible[#eligible+1]=v
                 end
             end
             if extra then auto=auto+1 end
-            if not active[g.key] and #eligible>0 then
+            if #renewing>0 then
+                -- Renew the actual active item rather than spending some
+                -- unrelated alternative. Class variants keep their usual
+                -- menu/pin behaviour unless a single choice is available.
+                if g.auraNames and g.activeName and not d.pin[g.key] then
+                    for j,v in ipairs(renewing) do
+                        if v.name==g.activeName and not v.name:find("^Prayer of ")
+                            and not v.name:find("^Greater Blessing of ") and v.name~="Gift of the Wild"
+                            and v.name~="Arcane Brilliance" then
+                            renewing={v} break
+                        end
+                    end
+                end
+                eligible=renewing
+                g.renewal=renewals[eligible[1].id]
+            end
+            if #eligible>0 then
                 g.list=eligible
                 list[#list+1]=g
                 for _,v in ipairs(eligible) do E.mark(claimed,v.families) end
+            elseif E.isMaintainedObservation(g,renewalContext) then
+                -- Keep the selected, covered group in the combat snapshot.
+                -- This allows it to become due/expire while fighting.
+                watch[#watch+1]=g
             end
         end
     end
@@ -99,7 +122,7 @@ function M.selectGroups(d,groups,active,coverage)
         if a.repeatable~=b.repeatable then return a.repeatable end
         return a.key<b.key
     end)
-    return list
+    return list,watch
 end
 
 -- A stock change is not sufficient proof of personal use (trades, AH, bank).

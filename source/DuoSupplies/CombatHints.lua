@@ -19,11 +19,10 @@ function M.supplyAuraObservation()
             if not ok then break end
             if v==nil then complete=readable break end
             if type(v)~="table" then break end
-            local n,id=v.name,v.spellId
-            if not (issecretvalue and issecretvalue(n)) and type(n)=="string" then
-                seen[n]=true
-                if issecretvalue and issecretvalue(id) then id=nil end
-                a[#a+1]={name=n,spellId=id}
+            local data=E.readAura(v)
+            if data and type(data.name)=="string" then
+                seen[data.name]=true
+                E.addAura(a,data)
             else readable=false end
         end
     end
@@ -31,37 +30,76 @@ function M.supplyAuraObservation()
 end
 function M.combatSupplyHints(snapshot,db)
     local a,seen,complete=M.supplyAuraObservation()
+    local now=GetTime and GetTime() or 0
+    local weapons=E.weaponState(now)
+    -- Direct, readable aura queries also carry real timing. Do not make
+    -- the absence of a restricted query proof of expiry.
+    local probed={}
+    local function probe(name,id)
+        if type(name)=="string" and name~="" and not probed[name] then
+            probed[name]=true
+            local aura,ok=public(C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName,"player",name,"HELPFUL")
+            if ok then
+                local data=E.readAura(aura,name)
+                if data then seen[data.name or name]=true E.addAura(a,data) end
+            end
+        end
+        if id and not probed[id] then
+            probed[id]=true
+            local aura,ok=public(C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID,id)
+            if ok then
+                local data=E.readAura(aura,name,id)
+                if data then if data.name then seen[data.name]=true end E.addAura(a,data) end
+            end
+        end
+    end
+    for _,g in ipairs(snapshot or {}) do
+        for _,name in ipairs(g.auraNames or {}) do probe(name) end
+        if g.key=="food" then probe("Well Fed") probe("Well-Fed") end
+        for _,item in ipairs(g.list or {}) do
+            if item.families then probe(item.auraName or item.name,item.auraID) probe(item.name) end
+        end
+    end
     local coverage=E.active(a,db.catalog)
+    local context=E.renewalContext(a,db,now,weapons)
     local out={}
     for _,g in ipairs(snapshot or {}) do
         local item=g.list[1]
         local covered=false
         for _,name in ipairs(g.auraNames or {}) do
-            local aura,ok=public(C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName,"player",name,"HELPFUL")
-            if seen[name] or ok and type(aura)=="table" then covered=true break end
+            if seen[name] then covered=true break end
         end
         if g.key=="food" then
             for n in pairs(seen) do if E.wellFed(n) then covered=true break end end
-        elseif item.families then covered=covered or E.covered(coverage,item.families)
-        elseif g.hand then
-            local ok,mh,_,_,_,oh=pcall(GetWeaponEnchantInfo)
-            if ok then
-                local v=oh
-                if g.hand==16 then v=mh end
-                if not (issecretvalue and issecretvalue(v)) and v==true then covered=true end
+        elseif item.families then
+            for _,v in ipairs(g.list) do
+                if E.covered(coverage,v.families) then covered=true break end
             end
+        elseif g.hand then
+            covered=weapons[g.hand] and weapons[g.hand].active==true or false
         end
-        local depleted=false
-        if not item.spell then
-            local count=public(C_Item and C_Item.GetItemCount or GetItemCount,item.id)
-            depleted=type(count)=="number" and count<=0
+        local function available(v)
+            if v.spell then return true end
+            local count=public(C_Item and C_Item.GetItemCount or GetItemCount,v.id)
+            return type(count)~="number" or count>0
         end
-        -- A complete aura scan can determine new missing class buffs.
-        -- Other inventory reminders retain the last safe bag observation.
+        local renewals=E.groupRenewals(g,context)
+        local renewable,expiry
+        for _,v in ipairs(g.list) do
+            if renewals[v.id] and available(v) then renewable=v expiry=renewals[v.id] break end
+        end
+        -- Only previously selected groups are present in the snapshot.
+        -- A complete scan can confirm an expiry for food or known
+        -- consumables as well as class buffs. Weapon state is separate.
         if covered then g.lastMissing=false
-        elseif g.auraNames and complete and #g.auraNames>0 then g.lastMissing=true end
-        if g.lastMissing and not covered and not depleted and not db.hide[g.key] then
-            out[#out+1]={group=g,uncertain=not complete or not g.auraNames}
+        elseif g.hand and weapons[g.hand] and weapons[g.hand].active==false
+            or complete and (g.auraNames or g.key=="food" or item.families) then g.lastMissing=true end
+        if not db.hide[g.key] then
+            if expiry then
+                out[#out+1]={group=g,item=renewable,renewal=expiry,uncertain=false}
+            elseif g.lastMissing and not covered and available(item) then
+                out[#out+1]={group=g,item=item,uncertain=not complete or not g.auraNames}
+            end
         end
     end
     return out

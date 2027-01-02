@@ -28,6 +28,7 @@ local d,class,groups,icons,buttons,current,page,due
 local moving,dragAt
 local collapsed=false
 local combatSnapshot={}
+local renewCheckAt
 local combatPane=CreateFrame("Frame",nil,UIParent)
 combatPane:SetFrameStrata("MEDIUM") combatPane:SetSize(28,28) combatPane:EnableMouse(false) combatPane:Hide()
 local combatIcons={}
@@ -248,6 +249,18 @@ local function refreshCooldown(b,item,now)
     b.cdText:SetShown(seconds>0)
     b.cdRemaining=seconds
 end
+local function reminderLook(b,name,expiry,now)
+    b.txt:SetText(name..(expiry and ("  "..E.renewalText(expiry,now)) or ""))
+    b.txt:SetTextColor(1,expiry and .76 or 1,expiry and .33 or 1)
+    if b.rim then
+        if expiry then b.rim:SetVertexColor(1,.76,.33) else b.rim:SetVertexColor(.49,.95,.8) end
+    end
+end
+local function groupReminderName(g)
+    if g.swap then return "Swap "..g.name:lower() end
+    if g.renewal and g.auraNames and #g.list==1 then return g.list[1].name end
+    return g.name
+end
 local function combatBuffButton(i)
     if combatBuffButtons[i] then return combatBuffButtons[i] end
     local b=CreateFrame("Button",nil,combatClickPane,"SecureActionButtonTemplate")
@@ -408,7 +421,8 @@ local function icon(i)
     b.pic:AddMaskTexture(mask)
     local rim=b:CreateTexture(nil,"OVERLAY") rim:SetAllPoints() rim:SetTexture("Interface\\AddOns\\DuoSupplies\\Rim.tga")
     rim:SetVertexColor(.49,.95,.8)
-    b.txt=label(b,29,-6,110)
+    b.rim=rim
+    b.txt=label(b,29,-6,170)
     cooldownWidgets(b,false)
     b:RegisterForDrag("LeftButton")
     b:SetScript("OnDragStart",function()
@@ -429,6 +443,7 @@ local function icon(i)
         local g=self.group
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
         GameTooltip:SetText(g.name,.47,.95,.8)
+        if g.renewal then GameTooltip:AddLine("Expires in "..E.renewalText(g.renewal,GetTime())..". Refresh early if desired.",1,.76,.33,true) end
         GameTooltip:AddLine(self.quick and "Use "..g.list[1].name or "Choose from "..#g.list.." options",1,1,1,true)
         if g.key=="food" then GameTooltip:AddLine("Eat for at least 10 seconds; wait for Well Fed. Potions or movement can interrupt eating.",.88,.78,.48,true) end
         local cd=M.cooldown(g.list[1])
@@ -479,46 +494,47 @@ local function add(k,name,item,hand,note)
     if not groups[k] then groups[k]={name=name,key=k,list={},hand=hand,note=note} end
     table.insert(groups[k].list,item)
 end
-local function has(name)
-    if not name or not C_UnitAuras or not C_UnitAuras.GetAuraDataBySpellName then return false end
+local function namedAura(name)
+    if not name or not C_UnitAuras or not C_UnitAuras.GetAuraDataBySpellName then return end
     local ok,a=pcall(C_UnitAuras.GetAuraDataBySpellName,"player",name,"HELPFUL")
-    return ok and not (issecretvalue and issecretvalue(a)) and type(a)=="table"
+    if ok then return E.readAura(a,name) end
 end
+local function has(name) return namedAura(name)~=nil end
 local function auraList()
     local a={}
     if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
         for i=1,255 do
             local ok,v=pcall(C_UnitAuras.GetAuraDataByIndex,"player",i,"HELPFUL")
-            if not ok or not v then break end
-            local data={name=v.name,spellId=v.spellId or v.spellID}
-            local n=E.norm(v.name)
+            if not ok or E.publicValue(v)==nil then break end
+            local data=E.readAura(v)
+            local n=E.norm(data and data.name)
             if C_TooltipInfo and C_TooltipInfo.GetUnitBuff and (n:find("elixir",1,true) or n:find("scroll of",1,true) or n:find("flask of",1,true)) then
                 local okTip,tip=pcall(C_TooltipInfo.GetUnitBuff,"player",i,"HELPFUL")
                 if okTip and tip then
                     local words={}
-                    for _,l in ipairs(tip.lines or {}) do if type(l.leftText)=="string" then words[#words+1]=l.leftText end end
+                    for _,l in ipairs(tip.lines or {}) do local s=E.publicValue(l.leftText) if type(s)=="string" then words[#words+1]=s end end
                     data.body=table.concat(words," ")
                 end
             end
-            a[#a+1]=data
+            E.addAura(a,data)
         end
     elseif UnitBuff then
         for i=1,255 do
-            local n,_,_,_,_,_,_,_,_,id=UnitBuff("player",i)
-            if not n then break end
-            a[#a+1]={name=n,spellId=id}
+            local n,_,_,_,duration,expiry,_,_,_,id=UnitBuff("player",i)
+            if not E.publicValue(n) then break end
+            E.addAura(a,E.readAura({name=n,spellId=id,duration=duration,expirationTime=expiry}))
         end
     end
     -- Also use direct lookups where enumeration is missing/partial.
     for _,v in pairs(d.catalog) do
-        for _,n in ipairs({v.name or "",v.spell or ""}) do if n~="" and has(n) then a[#a+1]={name=n,spellId=v.sid} end end
+        for _,n in ipairs({v.name or "",v.spell or ""}) do if n~="" then E.addAura(a,namedAura(n)) end end
         if v.sid and C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
             local ok,data=pcall(C_UnitAuras.GetPlayerAuraBySpellID,v.sid)
-            if ok and data then a[#a+1]={name=v.spell or v.name,spellId=v.sid} end
+            if ok then E.addAura(a,E.readAura(data,v.spell or v.name,v.sid)) end
         end
     end
     for _,n in ipairs({"Minor Troll's Blood Elixir","Lesser Troll's Blood Elixir","Troll's Blood Elixir","Mighty Troll's Blood Elixir","Arcane Intellect","Arcane Brilliance","Divine Spirit","Prayer of Spirit","Power Word: Fortitude","Prayer of Fortitude"}) do
-        if has(n) then a[#a+1]={name=n} end
+        E.addAura(a,namedAura(n))
     end
     return a
 end
@@ -630,8 +646,14 @@ local function collect()
     groups={} M.spells={} M.bag={} M.suggested={}
     local ids,active={},{}
     local auras=auraList()
+    local now=GetTime()
+    local weapons=E.weaponState(now)
     local protected=protectedSoul(auras)
-    local mh,_,_,_,oh=GetWeaponEnchantInfo()
+    local mh=weapons[16] and weapons[16].active
+    local oh=weapons[17] and weapons[17].active
+    if class~="ROGUE" then
+        active.hand16=mh active.hand17=oh
+    end
     local level=UnitLevel("player")
     local function bagItem(b,s,id)
         local name,_,_,_,req,_,_,_,_,tex,_,kind,sub=C_Item.GetItemInfo(id)
@@ -659,7 +681,7 @@ local function collect()
                 local _,_,_,loc,_,cl,sc
                 if l then _,_,_,loc,_,cl,sc=C_Item.GetItemInfoInstant(l) end
                 local blunt=sc==4 or sc==5 or sc==10 or sc==13
-                if l and cl==2 and loc~="INVTYPE_RANGED" and (item.poison or hand==16 and not mh or hand==17 and not oh)
+                if l and cl==2 and loc~="INVTYPE_RANGED"
                     and not (blunt and n:find("sharpening")) and not (not blunt and n:find("weightstone")) then
                     add("hand"..hand,hand==16 and "Main hand" or "Off hand",item,hand,"Confirm the weapon if WoW asks.")
                 end
@@ -689,10 +711,14 @@ local function collect()
             item.scroll=scroll~=nil
             item.learnable=item.scroll or n:find("elixir",1,true)~=nil
             item.families=families item.auraName=spell item.auraID=sid item.self=true
-            if has(spell) or has(name) then E.mark(active,families) end
+            local observation=namedAura(spell) or namedAura(name)
+            if observation then E.mark(active,families) E.addAura(auras,observation) end
             if sid and C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
                 local ok,a=pcall(C_UnitAuras.GetPlayerAuraBySpellID,sid)
-                if ok and a then E.mark(active,families) end
+                if ok then
+                    local seen=E.readAura(a,spell or name,sid)
+                    if seen then E.mark(active,families) E.addAura(auras,seen) end
+                end
             end
             add(k,title:sub(1,1):upper()..title:sub(2),item,nil,"Matching active effects are hidden.")
         elseif E.byFood[n] or (sub==5 or body:find("eating")) and E.nutritious(body) then
@@ -724,22 +750,23 @@ local function collect()
     for _,a in ipairs(auras) do
         if E.wellFed(a.name) then active.food=true break end
     end
-    if not active.food and C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
+    if C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
         for _,name in ipairs({"Well Fed","Well-Fed"}) do
-            local ok,a=pcall(C_UnitAuras.GetAuraDataBySpellName,"player",name,"HELPFUL")
-            if ok and not (issecretvalue and issecretvalue(a)) and type(a)=="table" and E.wellFed(a.name) then active.food=true break end
+            local a=namedAura(name)
+            if a and E.wellFed(a.name) then active.food=true E.addAura(auras,a) end
         end
     end
-    local activeClassSpell={}
+    local activeClassSpell,classNames={},{}
     local function reminder(names,optIn)
         local k=names[1]
         if k=="Soul Link" and not petAlive() then return end
         if k=="hand16" and class=="SHAMAN" then
-            if mh or not GetInventoryItemLink or not GetInventoryItemLink("player",16) then return end
+            if not GetInventoryItemLink or not GetInventoryItemLink("player",16) then return end
         end
         for i=2,#names do
             local n=names[i]
-            if has(n) then active[k]=true activeClassSpell[k]=n end
+            local observation=namedAura(n)
+            if observation then active[k]=true activeClassSpell[k]=n E.addAura(auras,observation) end
             for _,a in ipairs(auras) do if a.name==n then active[k]=true activeClassSpell[k]=n end end
             local item=known(n)
             if item and not (n=="Demon Skin" and (known("Demon Armor") or known("Fel Armor"))) and
@@ -748,6 +775,13 @@ local function collect()
                 if k=="hand16" then item.noTarget=true end
                 add(k,k=="hand16" and "Main hand" or k,item)
             end
+        end
+        if groups[k] then
+            if k~="hand16" then
+                local aliases={} for j=2,#names do aliases[#aliases+1]=names[j] end
+                classNames[k]=aliases groups[k].auraNames=aliases
+            end
+            groups[k].activeName=activeClassSpell[k]
         end
     end
     for _,names in ipairs(reminders[class] or {}) do reminder(names) end
@@ -758,11 +792,13 @@ local function collect()
     M.observeUses(d,auras)
     local coverage=E.active(auras,d.catalog)
     for k,v in pairs(active) do if v then coverage[k]=true end end
-    local list=M.selectGroups(d,groups,active,coverage)
+    local context=E.renewalContext(auras,d,now,weapons)
+    renewCheckAt=E.nextRenewalCheck(context)
+    local list,watch=M.selectGroups(d,groups,active,coverage,context)
     -- Append coated hands so pressing Alt never reorders missing buffs.
     local normal,swaps={},{}
     for _,g in ipairs(list) do
-        if class=="ROGUE" and (g.hand==16 and mh or g.hand==17 and oh) then
+        if class=="ROGUE" and not g.renewal and (g.hand==16 and mh or g.hand==17 and oh) then
             g.swap=true swaps[#swaps+1]=g
         else normal[#normal+1]=g end
     end
@@ -777,28 +813,20 @@ local function collect()
     -- while covered so a readable expiry can be noticed during combat.
     local snapshot,added={},{}
     local function remember(g,names,missing)
-        if not g or not g.list or not g.list[1] or added[g.key] or g.swap then return end
+        if not g or not g.list or not g.list[1] or added[g.key] then return end
         added[g.key]=true
         snapshot[#snapshot+1]={key=g.key,name=g.name,list=g.list,hand=g.hand,auraNames=names,lastMissing=missing,activeName=activeClassSpell[g.key]}
     end
-    local classNames={}
-    for _,names in ipairs(reminders[class] or {}) do
-        if names[1]~="hand16" then
-            local aliases={} for j=2,#names do aliases[#aliases+1]=names[j] end
-            classNames[names[1]]=aliases
-        end
-    end
-    for _,names in ipairs(optional[class] or {}) do
-        local aliases={} for j=2,#names do aliases[#aliases+1]=names[j] end
-        classNames[names[1]]=aliases
-    end
-    for _,g in ipairs(normal) do remember(g,classNames[g.key],true) end
+    for _,g in ipairs(normal) do remember(g,classNames[g.key],not g.renewal and not g.swap) end
+    for _,g in ipairs(watch or {}) do remember(g,classNames[g.key],false) end
     for key,names in pairs(classNames) do remember(groups[key],names,false) end
     combatSnapshot=snapshot
     prepareCombatBuffs(snapshot)
     for i,g in ipairs(normal) do
         local b=icon(i) b.group=g b.swap=g.swap bind(b,g)
-        b.pic:SetTexture(g.list[1].icon or 134400) b.txt:SetText(g.swap and ("Swap "..g.name:lower()) or g.name) refreshCooldown(b,g.list[1],GetTime()) b:SetShown(not collapsed and (not g.swap or showSwaps()))
+        b.pic:SetTexture(g.list[1].icon or 134400)
+        reminderLook(b,groupReminderName(g),g.renewal,now)
+        refreshCooldown(b,g.list[1],now) b:SetShown(not collapsed and (not g.swap or showSwaps()))
     end
     for i=#list+1,#icons do icons[i].swap=nil icons[i]:Hide() end
     pane:SetHeight(collapsed and headerSpace or headerSpace+math.max(26,(#list+(reserve and 1 or 0))*29))
@@ -816,8 +844,13 @@ local function command(s)
     elseif cmd=="click" then
         if clickKeys[arg] then d.clickKey=arg else print("Duo Supplies click mode: "..d.clickKey..". /duosupplies click alt, ctrl, shift, direct or off") return end
     elseif cmd=="settings" or cmd=="" then if M.settings then M.settings() return end
+    elseif cmd=="early" then
+        local n=tonumber(arg)
+        if arg=="off" then n=0 elseif arg=="on" then n=120 end
+        if n and n>=0 and n<=300 then d.renewalMax=math.floor(n)
+        else print("Duo Supplies early warning: last 10% capped at "..E.renewalLimit(d).."s. /duosupplies early 0-300 (0 = off)") return end
     elseif cmd=="combat" then
-        print("Duo Supplies 1.6.3 | "..(combatBuffDriver and "modifier visibility driver prepared" or "visual-only").." | "..#combatBuffs.." prepared self buffs")
+        print("Duo Supplies 1.6.4 | "..(combatBuffDriver and "modifier visibility driver prepared" or "visual-only").." | "..#combatBuffs.." prepared self buffs")
         if M.lastCombatBuffError then print("Visibility driver: "..tostring(M.lastCombatBuffError)) end
         if M.lastCombatHintError then print("Combat hints: "..tostring(M.lastCombatHintError)) end
         for _,a in ipairs(combatBuffs) do print(a.modifier:upper().." + left-click: "..a.item.name.." (self)") end
@@ -831,7 +864,7 @@ local function command(s)
         elseif arg=="auto" then d.stoneOverride=nil
         elseif arg~="" then print("/duosupplies stones [on or auto]") return end
         book=nil close() collect()
-        print("Duo Supplies 1.6.3 | "..(d.off and "supplies OFF" or "supplies on").." | personal protection "..(stoneProtected and "yes" or "no"))
+        print("Duo Supplies 1.6.4 | "..(d.off and "supplies OFF" or "supplies on").." | personal protection "..(stoneProtected and "yes" or "no"))
         for _,k in ipairs({"Healthstone","Soulstone"}) do
             local t=stoneStatus[k]
             local item=t.item
@@ -870,7 +903,7 @@ local function combatIcon(i)
     b.pic:AddMaskTexture(mask)
     local rim=b:CreateTexture(nil,"OVERLAY") rim:SetAllPoints() rim:SetTexture("Interface\\AddOns\\DuoSupplies\\Rim.tga")
     rim:SetVertexColor(.49,.95,.8)
-    b.txt=label(b,29,-6,135)
+    b.rim=rim b.txt=label(b,29,-6,170)
     cooldownWidgets(b,false)
     return b
 end
@@ -892,14 +925,18 @@ local function combatHints()
             local v=hint and 1 or .55
             b.pic:SetVertexColor(v,v,v)
             b.rim:SetVertexColor(hint and 1 or .36,hint and .83 or .47,hint and .39 or .48)
-            b.txt:SetText(a.item.name..(hint and hint.uncertain and " ?" or ""))
-            b.txt:SetTextColor(hint and 1 or .67,hint and 1 or .72,hint and 1 or .73)
+            if hint and hint.renewal then
+                reminderLook(b,a.item.name,hint.renewal,now)
+            else
+                b.txt:SetText(a.item.name..(hint and hint.uncertain and " ?" or ""))
+                b.txt:SetTextColor(hint and 1 or .67,hint and 1 or .72,hint and 1 or .73)
+            end
             b.cdText:SetText(M.cooldownText(M.cooldown(a.item,now)))
         end
         if hint and not clickVisible then
             local icon=combatIcon(a.slot)
             icon.pic:SetTexture(a.item.icon or 134400)
-            icon.txt:SetText(a.item.name..(hint.uncertain and " ?" or ""))
+            reminderLook(icon,a.item.name..(hint.uncertain and " ?" or ""),hint.renewal,now)
             refreshCooldown(icon,a.item,now)
             icon:Show() occupied[a.slot]=true shown[#shown+1]=a.slot
         end
@@ -910,9 +947,10 @@ local function combatHints()
         if not combatBuffByKey[g.key] then
             i=i+1
             local b=combatIcon(i)
-            b.pic:SetTexture(g.list[1].icon or 134400)
-            b.txt:SetText(g.name..(hint.uncertain and " ?" or ""))
-            refreshCooldown(b,g.list[1],now)
+            local item=hint.item or g.list[1]
+            b.pic:SetTexture(item.icon or 134400)
+            reminderLook(b,g.name..(hint.uncertain and " ?" or ""),hint.renewal,now)
+            refreshCooldown(b,item,now)
             b:Show() occupied[i]=true shown[#shown+1]=i
         end
     end
@@ -996,11 +1034,16 @@ frame:SetScript("OnUpdate",function()
     -- Reconcile releases even if the client does not expose global mouse events.
     updateInput()
     local now=GetTime()
+    if renewCheckAt and now>=renewCheckAt then renewCheckAt=nil due=0 end
     if now>=nextCooldown then
         nextCooldown=now+.15
         if pane:IsShown() then
             for _,b in ipairs(icons) do
-                if b:IsShown() and b.group then refreshCooldown(b,b.group.list[1],now) end
+                if b:IsShown() and b.group then
+                    local g=b.group
+                    reminderLook(b,groupReminderName(g),g.renewal,now)
+                    refreshCooldown(b,g.list[1],now)
+                end
             end
         end
         if current and menu:IsShown() then

@@ -1,0 +1,349 @@
+DUO ADDONS   |   R41 beta 1   |   WoW Forever   |   English
+
+NEW IN R41
+- Duo Supplies 1.6.4-beta1: adaptive early personal buff warnings,
+  final 10% of actual duration with a default 120-second cap.
+  5m = 30s, 15m = 90s, 30m = 120s. Amber rim and live countdown.
+- Maintained class buffs and eligible stocked food, scrolls, elixirs
+  and temporary weapon effects. Actual Well Fed, not eating, counts.
+  Private/unknown or permanent aura durations do not create guessed
+  renewal warnings; weapon timing uses observed remaining duration.
+- Warnings update without aura events and in combat where readable.
+  R40 modifier-controlled secure class clicks retained. Consumables
+  remain advisory in combat. /duosupplies early 0-300 (0=off).
+- Update only DuoSupplies from R40; no settings reset. Tests include
+  actual UI mocks and prior regressions; live verification still needed.
+
+RETAINED FROM R40
+- Duo Supplies 1.6.3-beta1: hold Alt (or your configured Ctrl/Shift key)
+  while in combat to expose class self-buff actions in their fixed
+  reminder positions. Alt+left-click Frost Armor, Ice Armor, Demon Armor,
+  Inner Fire, Thorns and other prepared class spells to cast on yourself.
+  Release the modifier to hide secure actions; only missing reminders
+  normally show. No permanent extra bar or ordinary invisible click area.
+- All prepared class choices briefly show while the modifier is held,
+  with covered/uncertain choices dimmed. Direct/off click mode or a
+  conflicting move key keeps the previous visual-only combat warnings.
+  The game selects no action automatically; a user click is required.
+  Bag consumables, weapons, pet/stone actions and selection menus remain
+  advisory/outside combat; spell choices cannot change mid-fight.
+- /duosupplies combat (outside combat) reports prepared spell actions.
+  R39 party card buff and dispel actions retained unchanged.
+- Replace only DuoSupplies from R39. No saved-variable reset.
+  Mock UI and regression tests passed; live Forever modifier-driver and
+  cast behaviour still need verification.
+
+RETAINED FROM R39
+- DuoHUD 7.6.7-beta1: combat-safe class buff clicks on the existing party
+  health cards, not on the small missing-buff badges during combat.
+  Alt + left-click casts the prepared primary buff; Alt + right-click
+  casts a prepared secondary buff. Ctrl or Shift is used if Alt conflicts
+  with the game's cast shortcuts. Hover a card for its exact current binds.
+  Existing plain left target, dispels and optional Shift Rejuvenation remain.
+- Druid: Mark/Gift of the Wild and Thorns. Priest: Fortitude/Prayer and
+  Divine Spirit/Prayer. Mage: Arcane Intellect/Brilliance. Paladin: one
+  suitable learned blessing (Kings preferred; otherwise Wisdom/Might).
+  Warrior: Battle Shout (or supported learned alternative) on yourself to
+  buff nearby party members. Other classes have no ordinary targetable
+  buff in this list; situational or detrimental effects are not added.
+- Spell and target are prepared out of combat regardless of missing auras.
+  Group spell selection uses available reagents when prepared. No automatic
+  reassignment in combat if reagents, talents or roster change; the tooltip
+  shows the actual prepared action. Normal client range, line of sight,
+  form, GCD and reagent checks apply. No global self-cast setting changed.
+- During combat the small gold badges are visual: L/R indicate the matching
+  card click; ? means last confirmed missing, not current confirmation.
+  Outside combat the previous clickable warnings still work as before.
+  Personal supplies and reactive alerts remain advisory in combat.
+- From R38, R37 or R36, replace DuoHUD only. The small R39 HUD patch updates
+  only changed files for a working R36-R38 HUD; use the full ZIP for a clean
+  installation. No saved-variable reset.
+- Lua simulation and regression tests pass; live casting and visual
+  behaviour still need verification in the actual Forever client.
+
+RETAINED FROM R38
+- Duo Talents 1.3.0-beta1: original world-PvP levelling recommendations for
+  all nine classes and 29 existing build choices, plus Ambush (Sub) Rogue.
+  Separate PvE and PvP Ambush routes: Opportunity 5/5 at level 14,
+  Improved Ambush 3/3 at 17, Remorseless Attacks 2/2 at 19 under normal
+  talent-point progression. Main-hand dagger required.
+- All 31 complete schedules validated against 467 talent definitions
+  (WoWSims Forever data, 2 Jan 2027) and checked for 51 points, rank caps,
+  tier/prerequisite rules. Live visible talent metadata is cross-checked
+  before labels appear. /duotalents audit prints source/status.
+- Level PvP no longer needs FLB. Other PvE/Raid/Dungeon cards still read
+  current FLB; invalid or incomplete ordered cards no longer get false
+  numbering. PvP 60 uses valid FLB goals or the labelled Duo endpoint.
+  These are recommendations, not proven simulation-optimal builds;
+  actual live-client confirmation is still needed.
+- From R37 replace DuoTalents only. All other addon folders unchanged.
+
+RETAINED FROM R37
+- Duo Auction 4.3.5-beta1: independent Pawn-format stat weight imports
+  for any of the nine classes, without a required Pawn or FLB installation.
+  /duoauction pawn or Tools > Gear scoring / Pawn. Save up to 30 scales
+  per character. Choose the source rating unit, matching spec and level.
+  Use Score shared or scan AH. FLB stays selected by default.
+- Linear estimates only; unsupported non-zero weights rejected. No
+  bundled independent levelling defaults yet. No full encounter sim,
+  dynamic caps, set/proc or complete weapon-combination evaluation.
+  Earlier profile scores are not reused for new weights. Live testing
+  needed; see DuoAuction/README.txt.
+- From R36 update DuoAuction only. All other addon folders unchanged.
+
+RETAINED FROM R36
+- DuoHUD 7.6.6-beta1: party names use the client font and a verified public
+  roster-name cache; private or empty names fall back to the last confirmed
+  identity or a numbered party slot. Roster changes invalidate stale entries.
+- Live party resources: blue mana, red rage, yellow energy (other readable
+  power types use matching colours; unknown types neutral). No private value
+  arithmetic. The existing health and incoming heal meters remain.
+- Party missing-buff badges remain visible when fighting. A question mark
+  means last observed missing; not confirmed now or clickable in combat.
+- Full-card pulsing dispel alerts for readable debuffs. Native type-filtered
+  combat aura banners provide an advisory fallback where supported.
+  Hover each card for the prepared mouse action; Mage right-click decurses.
+  Stable secure bindings and recipient-specific Abolish coverage retained.
+- DuoSupplies 1.6.2-beta1: non-clickable combat visual reminders; the secure
+  choices are still hidden while fighting. Readable class buffs update in
+  combat; other reminders reflect last safe scan, with ? on uncertain cues.
+- Updating from R35: replace DuoHUD AND DuoSupplies. No settings reset.
+  This combined ZIP has only the five installable addon folders for clean
+  installation. Legacy migration helper is still available in R35/source.
+- Tested in Lua simulations, not the live WoW Forever client.
+
+All five addons are for all classes. Class-specific features appear where relevant.
+
+UPDATING FROM R34 OR EARLIER VERSIONS
+Close WoW. Copy the five Duo folders into Interface\AddOns, replacing their
+older folders/files. Do not delete WTF or SavedVariables. The old Upgrade-only migration helper is available separately in R35.
+From R35, R34, R33, R32 or R31 replace DuoHUD and DuoSupplies. From R30 replace DuoHUD and DuoSupplies. From R29 also update DuoAuction.
+If updating from R29, use Tools > Score shared
+on the Mage to refresh saved listings, or start a new scan.
+
+VERSIONS
+Duo Dots       2.2.0-beta1    High contrast timers and advisory kill estimate
+Duo HUD        7.6.7-beta1    Segmented blades and contextual Reactive Alerts
+Duo Supplies   1.6.4-beta1    Well Fed confirmation and round cooldown shading
+Duo Auction    4.3.5-beta1    Pawn scale imports and Mage scoring
+Duo Talents    1.3.0-beta1    Independent world PvP and Ambush routes
+
+NEW IN R35
+- Ready contextual warning rows can be left-clicked OUTSIDE combat to use the
+  exact displayed item or learned spell on yourself (including mana scrolls,
+  milk/water, potions, gems, healing items, and available class/racial actions).
+  There is no permanent emergency dock or new keybinding.
+- While fighting, reminders remain advisory-only; secure party dispel clicks
+  remain unchanged. Separate secure hit regions disappear on combat entry
+  and are revalidated on exit. CD, WAIT, unknown/private threshold, preview,
+  edit mode and absent items are never made into clickable alerts.
+- Shortened the out-of-combat recovery label to Rest. Hover a ready alert
+  to see its click hint. Mana remains 30% by default; health 50%, energy/rage
+  25%. Replace only DuoHUD from R34. Live client verification is still needed.
+
+RETAINED FROM R34
+- Low mana now defaults to 30% (health 50%, energy/rage 25%). Tools page 2
+  has separate thresholds; /duohud reactive mana 30 changes mana.
+- Exact Forever Scroll of Minor Evocation (213564), standard mana potions
+  and gems are recognised even before names/tooltips load. Readable positive
+  mana-restoration-over-time consumables are supported; unrelated scrolls
+  and damaging or sacrifice effects are excluded.
+- Inventory planning retains temporarily unusable items, picks the best
+  ready rank in each family and labels unavailable actions WAIT or CD.
+  Mana gems first, then free/usable recovery, scrolls and potions; Evocation
+  is the fallback when other mana recovery is not ready. Known drinking/
+  eating reminders only outside combat. Health and mana recovery alerts
+  stop during confirmed recovery effects/channels, then resume if necessary.
+- Low energy can warn outside combat; rage can warn before pulling a
+  living hostile target but not simply because rage decays while idle.
+  Class/racial recovery and dispels retain their out-of-combat support.
+  Cooldown, form, skill, target and game usability restrictions still apply.
+- Private mana can use a native threshold/alpha curve when the API supports
+  it. No private amounts are compared, and unknown effects are not guessed.
+- /duohud reactive lists recognised health, mana, resource and racial
+  actions with readiness, plus thresholds. Advisory-only; clicks on the
+  secure party cards are unchanged. Replace only DuoHUD from R33.
+
+RETAINED FROM R33
+- Emergency alerts are warning-only, including outside combat. The old
+  emergency dock and Ctrl+Shift / toggle binding have been retired. No
+  invisible click targets or permanent emergency action icons.
+- Low health (50% default), low resource (25% in R33, superseded for mana), relevant CC and
+  self-dispel cues show only when relevant. Healthstones and reusable
+  heals are ordered before purchased potions; mana gems are prioritised.
+  Evocation is suggested when other known mana recovery is not ready.
+  The recommended action's existing visible Blizzard action-bar key is
+  shown if it can be matched to an exact spell/item ID. Unknown/macro
+  and custom-bar bindings may be omitted. No key binding is changed,
+  and no universal priority-casting key is installed.
+- Party dispel clicks are ON by default, independent of emergency alerts
+  and the optional Druid healing shortcut. Hover the health card for
+  the learned spell and click. Normal left-click still targets.
+  Druid: right Remove Curse, middle Abolish Poison or Cure Poison.
+  Mage: right Remove Lesser Curse. Priest: right Dispel Magic, middle
+  Abolish Disease or Cure Disease. Paladin: right Cleanse or Purify.
+  Shaman: right Cure Poison, middle Cure Disease, mouse 4 Cleanse Spirit
+  if learned. Warlock: right Devour Magic with an appropriate Felhunter.
+  The click targets that party unit, not your selected target. Spell
+  bindings are set out of combat and do not change with a debuff.
+- The card shows the relevant mouse-button hint when the dispel type can
+  be read. A cooldown countdown takes precedence; hover still lists
+  the fixed action. Unavailable/secret aura data is never guessed.
+  Normal range, mana, form, line of sight and pet restrictions apply.
+- Added energy/rage recovery cues and better conservative recognition of
+  instant self-restoration item tooltips. Mana-for-health runes are not
+  misclassified as healing. This is not a complete catalogue of every
+  item or spell; unknown effects may be omitted. Transformative Cocoon
+  remains an optional absorb/self-stun warning, not a heal.
+- /duohud clicks opens the party controls; /duohud reactive lists actions.
+  /duohud test previews reminders; /duohud unlock allows repositioning.
+  Only DuoHUD changes from R32. Supersedes older dock and shortcut notes.
+
+RETAINED FROM R32
+- The dark section on a resource blade shows the pending cost of the
+  current cast. A pale line marks the projected level for readable costs.
+  Interrupt a Fireball to check that the preview clears. Channels and
+  instant spells are excluded. The number stays at your actual resource.
+- A mint section on the health blade or a party health bar shows incoming
+  healing from any healer. Excess healing is clipped at the end of the bar.
+  The game must supply the prediction. No heal amount is guessed.
+- /duohud test displays example bands. Run it again to exit. After a real
+  cast, /duohud forecast reports the last player cost and healing data.
+  "Band submitted" means the HUD sent the value to the game for drawing.
+  If it stays invisible, include that line and /duohud debug in a report.
+
+RETAINED FROM R31
+Wand attacks should no longer flash a grid of cooldown circles or shade
+food reminders. Tested with simulated Mage, Priest and Warlock shots.
+Real long cooldowns retain their final seconds. Unconfirmed private
+cooldowns that appear together during a shot may be omitted.
+No settings reset required. Check /duohud cooldowns if a flash recurs.
+
+RETAINED FROM R30
+- Poison and other uncovered dispels stay relevant after combat. WAIT means
+  range, form or usability needs checking. Active Abolish coverage is per unit.
+- Missing party buffs are visible during combat where aura data is readable.
+  Outside combat a targeted buff click requires confirmed range. Unknown or
+  out-of-range recipients get no cast. Group buffs can also affect you.
+- A dark band shows pending cast cost. Mint shows incoming healing on your
+  health blade and party cards. Live numbers stay unchanged. No prediction
+  for channels or unknown costs. /duohud test shows samples.
+- Mana reminders below 25% include known class spells, mana gems, potions
+  and eligible racial abilities. Cannibalize requires a nearby Humanoid or
+  Undead corpse. The addon cannot verify a suitable corpse or line of sight.
+  Read Ley Line and Rapid Regeneration are recovery options. Life Tap is
+  suppressed at or below 65% health and when health is unreadable.
+- Blink is preferred for stuns. Ice Block is a movement fallback. No claim
+  that it can be activated in a stun. Other examples include Will to Survive,
+  Shatter Curse, Stoneform, Will of the Forsaken, Vanish and Escape Artist.
+  Coverage is limited to supported, learned actions and readable game data.
+
+RETAINED FROM R28 (includes R25–R27 changes)
+- Shared all-class dispel-over-time recognition: if the recipient has
+  active Abolish Poison (including the item spell), Abolish Disease, or
+  the exact Restorative Potion aura, the corresponding repeat dispel
+  reminder and native party icon are suppressed. Other types and real CC
+  still warn. When the effect is removed or expires, any remaining
+  actionable debuff warns again. No reliance on the caster's class or
+  cast timers. Unknown/private effects are not guessed.
+- Instant-only dispels still warn when the harmful aura remains. Shaman
+  cleansing totems pulse in a radius; a totem existing alone is not proof
+  a specific recipient is covered, so the addon does not suppress those
+  warnings just because a totem was summoned.
+- Uncovered actionable dispels stay visible on the party card and
+  emergency cue while on cooldown. Readable cooldowns show CD Ns and
+  the cue is dimmed until ready; a private active cooldown shows CD —.
+  Existing secure combat click rules are unchanged.
+- Confirmed CC now covers the entire affected party card in pulsing red,
+  with the actual effect name and remaining seconds where the client
+  provides them. It uses class-independent aura and LossOfControl
+  evidence (including NPC effects). Hard CC takes priority over movement
+  slows. The card retains the teammate name and any dispel/cooldown
+  information; normal health returns as soon as control ends. Native
+  icons remain a fallback when the game restricts names or durations.
+  A missing duration is never guessed.
+- Ten equal resource and shield sections, with faction engravings in every
+  section. Continuous native fill, unchanged shape/spacing/number font.
+  /duohud segments off restores the previous uninterrupted style.
+- Brighter compact enemy headings, separate timer numbers and 3px duration
+  strips. Native timer strips only when the AuraButton API accepts binding;
+  numbers remain if it does not. Personal confirmed effects only.
+- /duodots prediction on|off enables the optional "~kill Ns" estimate.
+  Only normal hostile NPCs with public health, absorbs and personal periodic
+  aura tooltip evidence. No estimates from casts or guessed ticks. It is
+  advisory; regen, immunity, interrupts, dispels and resistance can change it.
+- Reactive Alerts (Tools page 2 or /duohud reactive) are contextual,
+  advisory-only. Up to four side cues and a large central CC cue.
+  /duohud reactive health 50 sets the threshold; on|off|reset also work.
+  Use Tools page 2 to configure resource threshold and Cocoon warning.
+  Private health uses native visual alpha when available. Readiness and
+  exact effect matching depend on data the game makes readable.
+- From R28, replace only DuoHUD; no reset required.
+
+RETAINED FROM R24
+- Party buff badges choose a free modifier. Alt is preferred; Ctrl/Shift
+  are used when the game reserves Alt for Self Cast. The tooltip and chat
+  tell you which key to use. Choose a preference in /duohud clicks.
+  No game self-cast or auto-heal settings are changed.
+- Unknown town auras and unrelated readable effects no longer flag CC.
+  Confirmed named CC and class-aware native combat alerts remain.
+- Cooldown circles have hover names and /duohud cooldowns lists the names.
+  Identical icons with the same confirmed start and span share one circle.
+- Missing-food reminders require real Well Fed, even after interrupted
+  eating; the cooldown shading now matches the round reminder artwork.
+- From R23, replace only DuoHUD and DuoSupplies.
+
+RETAINED FROM R23
+- The oversized, invisible resource/shield mouse regions no longer catch
+  clicks. Drag the visible Move shield and Move resources tabs when unlocked.
+- /duohud test and /duohud unlock show the real Duo Dots tracker at its
+  saved location, not the old bleed preview. Use the panel or its drag tab.
+- /duohud lock finishes shared layout; /duodots move works independently.
+- /duohud shields reset restores only the shield location, keeping its size.
+- From R22, replace both DuoHUD and DuoDots; other addons unchanged.
+
+RETAINED FROM R22
+- Approved party design: beveled cards, serif names and health percentages,
+  green blade health meters, class gems, gold stacked buff badges.
+- Flash red for confirmed CC; purple curse, green poison, amber disease
+  and blue magic alerts only for your learned dispels. Health stays green.
+- Native combat icons carry per-type borders where the client permits.
+  /duohud test previews the cards; repeat to exit.
+
+RETAINED FROM R21
+- Missing-buff badges now use an explicit secure target macro for party1
+  through party4, with no fallback to self. Normal game spell rules apply.
+- Alliance engravings I–IX are evenly positioned at 10%–90%; the right
+  blade is mirrored without reversing the numerals. Existing shape,
+  width, height, font, Horde artwork, combat glow and crest are retained.
+- Party cards have class-aware dispel warnings and stronger CC
+  signals. Native filtered combat icons sit beside the current cards,
+  including when the game hides aura details from Lua.
+- All earlier fixes and saved settings remain. R23 users replace
+  DuoHUD and DuoSupplies.
+
+QUICK TEST
+1. /duohud test previews resources, shield, combat badge and new party cards. Repeat to exit.
+   Enter and leave combat; spend and regain energy to check the glow.
+   /duohud debug reports faction, party, buffs and absorb data sources.
+   Join a group of five, verify four teammate cards and MotW or GotW badges for
+   nearby unbuffed recipients. Outside combat, try a buff while out of range.
+   It should spend no mana. Move back into range. Use the modifier shown on the badge tooltip while targeting an enemy or nobody; it should buff only
+   the explicitly named teammate, or group if a group spell is available.
+   Duel or fight a mob that uses CC; verify CC and applicable dispel alerts.
+   /duohud debug reports native party alert availability.
+2. /duohud resources adjusts height, thickness and shield.
+   Bars page 2 selects faction and number size.
+   /duohud crest auto|horde|alliance|none selects the crest.
+   /duohud bladelayout restores the new blade and party defaults. 
+3. /duohud unlock then /duohud lock to move the displays using their visible tabs. You
+   may need to reposition near existing saved buff/cooldown displays.
+4. Enable enemy nameplates. Apply a DoT and change targets; the same
+   enemy stays in its numbered position while its plate is tracked.
+5. /duodots move (twice to lock), /duodots size 22 then /reload.
+6. Receive an actual shield and type /duohud shields. The total should
+   decrease as absorbed damage occurs and disappear at zero.
+
+TEST STATUS
+R35 uses simulated Lua tests and package checks. Verify live party-card clicks,
+secure targeting, aura visibility and bar rendering in the Forever client.

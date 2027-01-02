@@ -125,6 +125,198 @@ function E.wellFed(name)
     local n=norm(name)
     return n=="well fed" or n=="well-fed" or n:match("^well fed%s*[:%-]")~=nil or n:match("^well%-fed%s*[:%-]")~=nil
 end
+
+-- Renewal timers use actual, public aura duration and expiration data.
+-- The last 10% (capped at 120 seconds by default) scales with the buff;
+-- permanent or restricted durations never acquire an invented timer.
+local function plain(v)
+    if issecretvalue and issecretvalue(v) then return nil end
+    return v
+end
+local function number(v)
+    v=plain(v)
+    if type(v)=="number" and v==v and v~=math.huge and v~=-math.huge then return v end
+end
+E.publicValue=plain
+function E.readAura(v,fallbackName,fallbackID)
+    v=plain(v)
+    if type(v)~="table" then return nil end
+    local name=plain(v.name)
+    if type(name)~="string" then name=plain(fallbackName) end
+    local id=number(v.spellId) or number(v.spellID) or number(fallbackID)
+    if type(name)~="string" and not id then return nil end
+    return {name=name,spellId=id,instance=number(v.auraInstanceID),
+        duration=number(v.duration),expirationTime=number(v.expirationTime)}
+end
+function E.addAura(list,a)
+    if not a then return end
+    -- Enumeration and targeted lookup can return the same aura. Preserve
+    -- real separate instances and prefer the observation with timing.
+    for _,old in ipairs(list) do
+        local same=old.instance and a.instance and old.instance==a.instance
+        if not same and not (old.instance and a.instance) and
+            (old.name and old.name==a.name or old.spellId and old.spellId==a.spellId) then
+            same=not old.expirationTime or not a.expirationTime or old.expirationTime==a.expirationTime
+        end
+        if same then
+            if not old.duration then old.duration=a.duration end
+            if not old.expirationTime then old.expirationTime=a.expirationTime end
+            if not old.body then old.body=a.body end
+            return old
+        end
+    end
+    list[#list+1]=a
+    return a
+end
+function E.renewalLimit(d)
+    local v=number(d and d.renewalMax)
+    if not v then return 120 end
+    return math.max(0,math.min(300,v))
+end
+function E.renewalWindow(a,d,now)
+    local duration,expiry=number(a and a.duration),number(a and a.expirationTime)
+    if not duration or duration<=0 or not expiry or expiry<=now then return end
+    local lead=math.min(E.renewalLimit(d),duration*.10)
+    if lead<=0 then return end
+    return expiry,expiry-lead
+end
+function E.renewalExpiry(a,d,now)
+    local expiry,start=E.renewalWindow(a,d,now)
+    if expiry and now>=start then return expiry end
+end
+function E.renewalText(expiry,now)
+    if not expiry then return "" end
+    local n=math.max(0,math.ceil(expiry-now))
+    if n>=60 then return string.format("%d:%02d",math.floor(n/60),n%60) end
+    return n.."s"
+end
+function E.matchesItemAura(a,item)
+    if not a or not item then return false end
+    local n=norm(a.name)
+    if item.auraID and a.spellId then return item.auraID==a.spellId end
+    return n~="" and (n==norm(item.auraName) or n==norm(item.name))
+end
+local function equivalentItemAura(a,item,g,d)
+    if E.matchesItemAura(a,item) then return true end
+    -- An equivalent rank previously consumed may be out of stock.
+    -- Match only catalogued effects of the same selected family/set,
+    -- not unrelated procs or merely similar stat names.
+    for _,v in pairs(d.catalog or {}) do
+        if v.key==g.key and v.families and item.families and #v.families==#item.families
+            and E.matchesItemAura(a,{auraID=v.sid,auraName=v.spell,name=v.name}) then
+            local covered={}
+            E.mark(covered,v.families)
+            if E.covered(covered,item.families) then return true end
+        end
+    end
+    return false
+end
+function E.matchedRenewal(auras,match,d,now)
+    local latest,found
+    for _,a in ipairs(auras or {}) do
+        if match(a) then
+            found=true
+            local expiry=E.renewalExpiry(a,d,now)
+            -- A matching longer-lasting, permanent or unreadable aura
+            -- is still coverage. Do not force a premature renewal.
+            if not expiry then return nil end
+            latest=math.max(latest or 0,expiry)
+        end
+    end
+    return found and latest or nil
+end
+local weaponHistory={}
+function E.weaponState(now)
+    local out={}
+    if type(GetWeaponEnchantInfo)~="function" then return out end
+    local ok,mh,mt,_,mid,oh,ot,_,oid=pcall(GetWeaponEnchantInfo)
+    if not ok then return out end
+    for _,v in ipairs({{16,mh,mt,mid},{17,oh,ot,oid}}) do
+        local active,ms=plain(v[2]),number(v[3])
+        if type(active)=="boolean" then
+            local expiry=active and ms and ms>0 and now+ms/1000 or nil
+            local old,id=weaponHistory[v[1]],number(v[4])
+            if expiry then
+                -- Observe a new application (or an initial existing
+                -- enchant). Its first observed remaining time is a lower
+                -- bound on length, never an assumed full duration.
+                if not old or math.abs(expiry-old.expiry)>2 or id and old.id and id~=old.id then
+                    old={expiry=expiry,observed=ms/1000,id=id}
+                    weaponHistory[v[1]]=old
+                else
+                    old.expiry=expiry old.observed=math.max(old.observed,ms/1000)
+                end
+            elseif not active then
+                weaponHistory[v[1]]=nil old=nil
+            end
+            out[v[1]]={active=active,expiry=expiry,observed=expiry and old and old.observed or nil}
+        end
+    end
+    return out
+end
+function E.weaponRenewal(w,d,now)
+    -- The weapon API exposes remaining time, not original duration. Use
+    -- the largest observed remaining value, a conservative lower bound.
+    -- This gives shorter imbues a shorter warning without guessing.
+    local limit=math.min(w and w.observed and w.observed*.10 or 0,E.renewalLimit(d))
+    if w and w.active and w.expiry and w.expiry>now and w.expiry-now<=limit then return w.expiry end
+end
+function E.renewalContext(auras,d,now,weapons)
+    local stable={}
+    for _,a in ipairs(auras) do if not E.renewalExpiry(a,d,now) then stable[#stable+1]=a end end
+    return {auras=auras,db=d,now=now,weapons=weapons or {},stable=E.active(stable,d.catalog)}
+end
+function E.groupRenewals(g,ctx)
+    local out={}
+    if not ctx or E.renewalLimit(ctx.db)<=0 then return out end
+    local auras,d,now=ctx.auras,ctx.db,ctx.now
+    local expiry
+    if g.hand then
+        expiry=E.weaponRenewal(ctx.weapons[g.hand],d,now)
+    elseif g.key=="food" then
+        expiry=E.matchedRenewal(auras,function(a) return E.wellFed(a.name) end,d,now)
+    elseif g.auraNames then
+        expiry=E.matchedRenewal(auras,function(a)
+            for _,n in ipairs(g.auraNames) do if a.name==n then return true end end
+        end,d,now)
+    end
+    for _,item in ipairs(g.list or {}) do
+        local value=expiry
+        if not value and item.families and not E.conflicts(ctx.stable,item.families) then
+            value=E.matchedRenewal(auras,function(a) return equivalentItemAura(a,item,g,d) end,d,now)
+        end
+        if value then out[item.id]=value end
+    end
+    return out
+end
+function E.isMaintainedObservation(g,ctx)
+    if not ctx then return false end
+    if g.key=="food" or g.hand or g.auraNames then return true end
+    for _,item in ipairs(g.list or {}) do
+        if item.families then
+            for _,a in ipairs(ctx.auras) do if equivalentItemAura(a,item,g,ctx.db) then return true end end
+        end
+    end
+    return false
+end
+function E.nextRenewalCheck(ctx)
+    if not ctx or E.renewalLimit(ctx.db)<=0 then return end
+    local now,nextAt=ctx.now,nil
+    local function consider(t)
+        if t and t>now then nextAt=math.min(nextAt or t,t) end
+    end
+    for _,a in ipairs(ctx.auras) do
+        local expiry,start=E.renewalWindow(a,ctx.db,now)
+        consider(start) consider(expiry)
+    end
+    for _,w in pairs(ctx.weapons) do
+        if w.active and w.expiry then
+            consider(w.expiry-math.min(w.observed and w.observed*.10 or 0,E.renewalLimit(ctx.db)))
+            consider(w.expiry)
+        end
+    end
+    return nextAt and nextAt+.05 or nil
+end
 -- A stat-oriented levelling shortlist. A higher-scoring scanned food can win.
 E.food={
  {1,"Roasted Boar Meat","str",1},{1,"Spiced Wolf Meat","agi",1},{1,"Herb Baked Egg","sta",1},{1,"Crispy Bat Wing","int",1},
