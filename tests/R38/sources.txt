@@ -1,0 +1,40 @@
+Review date: 2027-01-02. These sources were used to identify current
+talent definitions, changed mechanics and useful PvP/levelling roles.
+Duo's actual route priorities are original; no published external build
+table, point sequence or addon source code was copied.
+
+Numerical tree data, MIT (all 9 JSON fixtures pinned and attributed):
+https://github.com/wowsims/forever/tree/42da3818032aaf12d4391e0f897b075db0ad0c19/ui/sim/talents/trees
+https://github.com/wowsims/exporter/blob/master/tools/gen_forever_talents.py
+(the exporter documents the tree path/definition mapping)
+See trees/LICENSE.txt, and source/DuoTalents/WoWSims-LICENSE.txt.
+
+Official mechanics / hotfix review:
+https://worldofwarcraft.blizzard.com/en-us/news/24315281
+https://worldofwarcraft.blizzard.com/en-us/news/24301515
+https://worldofwarcraft.blizzard.com/en-us/news/24301514
+https://worldofwarcraft.blizzard.com/en-us/news/24302097
+https://worldofwarcraft.blizzard.com/en-us/news/24310968
+https://worldofwarcraft.blizzard.com/en-us/news/24302099
+
+Community build-role and talent-effect cross-checks:
+https://talentsmith.app/builds/pvp.html
+https://talentsmith.app/builds/leveling.html
+https://www.icy-veins.com/wow-forever/feral-druid-leveling/
+https://www.icy-veins.com/wow-forever/subtlety-rogue-leveling/
+https://www.icy-veins.com/wow-forever/discipline-priest-leveling
+https://www.method.gg/wow-forever/wow-forever-rogue-leveling-guide-and-talents
+https://foreverdb.net/class/Rogue/subtlety?ht=guides
+https://metabot.gg/en/wow-forever/abilities/rogue-ambush
+https://www.neverff.com/wow-forever/specs/hunter/survival
+https://www.neverff.com/wow-forever/specs/shaman/enhancement
+
+FLB public release/description (not copied or locally executed):
+https://www.curseforge.com/wow/addons/forever-leveling-bis/files/10818729
+Latest release v1.24.2 dated 2 Jan 2027. Public API remains the adapter
+for other PvE, Raid and Dungeon modes; mock tests verify the adapter
+contract, not that each actual v1.24.2 build card was retrieved.
+
+Limit: independent routes are heuristics for mixed questing/world PvP,
+not results of combat simulations or live playtests; numerical legality
+is tested, performance and preference are not guaranteed.

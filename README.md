@@ -1,5 +1,22 @@
 # Duo Addons for WoW Forever
 
+[**Download R38 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R38-beta1-forever.zip) · [**Duo Talents only (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/DuoTalents-1.3.0-beta1-forever.zip)
+
+**R38 · Beta 1 · English client**
+
+From R37, replace **DuoTalents only** with WoW closed. Keep SavedVariables. [Installation and changes](source/START-HERE-R38.txt).
+
+## What's new in R38
+
+- **Duo Talents 1.3.0-beta1** has independent world-PvP levelling recommendations for all nine classes and 29 existing build choices, plus a separate **Ambush (Sub)** Rogue build with PvE and PvP variants. 31 complete level-10-to-60 schedules checked against 467 current talent definitions.
+- Ambush has Opportunity 5/5 at normal level 14, Improved Ambush **3/3 at 17**, and Remorseless Attacks 2/2 at 19. Premeditation, Initiative, Ghostly Strike, Preparation and Cold Blood follow. Main-hand dagger required. Normal Subtlety remains selectable.
+- Level PvP works without FLB. Other PvE, Raid and Dungeon modes still use live FLB API cards, now validated against source rank caps, tier and prerequisites; invalid point orders are withheld. PvP 60 uses a valid FLB goal or clearly labelled Duo levelling endpoint.
+- Visible live definitions/rank caps/available tiers and prerequisite edges are checked before displaying the guide. `/duotalents audit` reports data and match status. Existing settings preserved. New characters without FLB use the independent PvP mode by default.
+- [Full route audit](tests/R38/route-audit.txt), [sources](tests/R38/sources.txt), [automated regression checks](tests/R38/test.log). All 44 installable addon Lua files parse. All 31 full point routes, synthetic FLB cards and mocked UI/changed-tree checks pass. Recommendations are not proven simulation-optimal, and real client rendering and FLB card behaviour still need live verification.
+- Talent metadata adapted under MIT from [WoWSims Forever](https://github.com/wowsims/forever), pinned to 2 January 2027, [license](source/DuoTalents/WoWSims-LICENSE.txt).
+
+## Previous R37 release
+
 [**Download R37 beta 1 — all five addons (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/Duo-Addons-R37-beta1-forever.zip) · [**Duo Auction only (.zip)**](https://github.com/siferuk23/duo-addons-downloads/raw/refs/heads/main/DuoAuction-4.3.5-beta1-forever.zip)
 
 **R37 · Beta 1 · English client**
@@ -98,7 +115,7 @@ R33 supersedes the old dock and Druid-only shortcut instructions below. /duohud 
 3. If migrating from DruidBuffCheck, follow START-HERE-R35.txt for the optional settings importer. Otherwise skip Upgrade-only.
 4. Check each folder has its matching .toc directly inside, e.g. `Interface/AddOns/DuoHUD/DuoHUD.toc`. Start WoW and enable your addons.
 
-Use the **latest R37 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
+Use the **latest R38 download** above, not GitHub's green Code button. The old generic tester-pack URL is retained for backwards compatibility, but new downloads should use the numbered filename.
 
 ## Quick start
 

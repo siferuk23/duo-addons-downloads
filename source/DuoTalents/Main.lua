@@ -1,25 +1,26 @@
 local _,M=...
 DuoTalents=M
 local R=M.route
+local P=M.builds
 -- These are optional utility suggestions, never automatic talent assignments.
 local specs={
  WARRIOR={"arms","fury","protection"}, PALADIN={"holy","protection","retribution"},
  HUNTER={"beastmastery","marksmanship","survival","survivalmelee"},
- ROGUE={"assassination","combat","subtlety"}, PRIEST={"discipline","holy","shadow"},
+ ROGUE={"assassination","combat","subtlety","ambush"}, PRIEST={"discipline","holy","shadow"},
  SHAMAN={"elemental","enhancement","restoration"}, MAGE={"arcane","fire","frost"},
  WARLOCK={"affliction","demonology","destruction"}, DRUID={"balance","feral","bear","restoration"}}
-local labels={beastmastery="Beast Mastery",survivalmelee="Survival melee",feral="Feral cat",bear="Feral bear"}
+local labels={beastmastery="Beast Mastery",survivalmelee="Survival melee",feral="Feral cat",bear="Feral bear",ambush="Ambush (Sub)"}
 local defaults={WARRIOR=1,PALADIN=3,HUNTER=1,ROGUE=2,PRIEST=3,SHAMAN=2,MAGE=3,WARLOCK=1,DRUID=2}
 local utility={
- WARRIOR={"Tactical Mastery,Improved Hamstring,Piercing Howl","Defiance,Last Stand,Improved Revenge"},
- ROGUE={"Improved Gouge,Elusiveness,Preparation","Improved Kick,Blade Flurry,Precision"},
- PALADIN={"Improved Hammer of Justice,Guardian's Favor,Improved Concentration Aura","Blessing of Sanctuary,Improved Righteous Fury,Illumination"},
- HUNTER={"Entrapment,Improved Wing Clip,Scatter Shot","Efficiency,Improved Hunter's Mark,Trueshot Aura"},
- PRIEST={"Unbreakable Will,Improved Psychic Scream,Silence","Meditation,Improved Power Word: Shield,Inspiration"},
- SHAMAN={"Improved Ghost Wolf,Earth's Grasp,Elemental Warding","Restorative Totems,Healing Focus,Nature's Swiftness"},
- MAGE={"Improved Counterspell,Cold Snap,Ice Block","Improved Blizzard,Arcane Concentration,Frost Channeling"},
- WARLOCK={"Improved Corruption,Fel Domination,Shadowburn","Improved Healthstone,Improved Imp,Demonic Embrace"},
- DRUID={"Feral Charge,Feral Swiftness,Brutal Impact,Nature's Swiftness","Feral Instinct,Thick Hide,Feral Charge,Nature's Swiftness"}}
+ WARRIOR="Concussion Blow,Last Stand,Improved Shield Bash,Improved Thunder Clap",
+ ROGUE="Improved Kick,Blade Flurry,Improved Sprint,Improved Gouge",
+ PALADIN="Improved Righteous Fury,Holy Shield,Illumination,Holy Shock",
+ HUNTER="Intimidation,Scatter Shot,Trueshot Aura,Deterrence",
+ PRIEST="Improved Power Word: Shield,Meditation,Penance,Prayer of Mending",
+ SHAMAN="Water Shield,Healing Focus,Mana Tide Totem,Nature's Swiftness",
+ MAGE="Improved Blizzard,Arcane Concentration,Frost Channeling,Arcane Shielding",
+ WARLOCK="Improved Health Funnel,Improved Imp,Demonic Embrace,Fel Domination",
+ DRUID="Feral Charge,Thick Hide,Natural Reaction,Nature's Swiftness,Swiftmend"}
 local modes={"Level PvE","Level PvP","Raid","Dungeon","PvP 60"}
 local formats={"Point order","Char. levels","Ranks"}
 local views={"Full route","Next only"}
@@ -191,11 +192,14 @@ local function readOrder(spec,goal)
         local cur,added={},nil
         for _,t in ipairs(c.talents) do
             local id,r=t.spellID,t.rank
-            if not id or type(r)~="number" or cur[id] then return end
-            cur[id]=r
-            if r~=(prev[id] or 0) then
-                if added or r~=(prev[id] or 0)+1 then return end
-                added=id
+            if not id or type(r)~="number" or r<0 or r%1~=0 then return end
+            if r>0 then
+                if cur[id] then return end
+                cur[id]=r
+                if r~=(prev[id] or 0) then
+                    if added or r~=(prev[id] or 0)+1 then return end
+                    added=id
+                end
             end
         end
         for id in pairs(prev) do if not cur[id] then return end end
@@ -211,67 +215,53 @@ local function readOrder(spec,goal)
     table.insert(order[id],51)
     return order
 end
+local function unavailable(title,why)
+    return {ids={},names={},defs={},title=title,hasOrder=false,reason=why}
+end
 local function load(spec)
-    local levelling=d.mode<=2
-    local pvp=d.mode==2 or d.mode==5
-    local lev=levelling and card(spec,59)
-    if lev and lev.source~="leveling" then lev=nil end
-    local seq=lev and readOrder(spec,lev)
-    local goal=pvp and card(spec.."pvp",60)
-    if goal and goal.source~="pvp" then goal=nil end
-    local isPvP=goal~=nil
-    local weights={}
-    if pvp or d.mode==4 then
-        local i=0
-        for name in utility[class][pvp and 1 or 2]:gmatch("[^,]+") do i=i+1 weights[name]=i end
+    local mode=d.mode
+    if mode==2 or spec=="ambush" and (mode==1 or mode==5) then
+        local build,err=P.duo(class,spec,mode)
+        return build or unavailable("Duo route invalid",err or "No verified route for this build")
     end
-    local function make(c,order,title)
-        local data={ids={},names={},title=title or "Build unavailable",hasOrder=false}
-        if not c or type(c.talents)~="table" then return data end
-        local function record(id,rank,tree,steps)
-            local name=C_Spell.GetSpellName(id)
-            local t={id=id,tree=tree,rank=rank,order=steps,weight=weights[name]}
-            -- Never present a partly numbered route.
-            if steps and #steps~=rank then t.order=nil end
-            data.ids[id]=t if name then data.names[name]=t end
+    local api=ForeverLevelingBiS_API
+    local externalSpec=spec=="ambush" and "subtlety" or spec
+    if mode==5 then
+        local goal=card(externalSpec.."pvp",60)
+        if goal and goal.source=="pvp" then
+            local data=P.external(class,goal,nil,"FLB · PvP 60")
+            if data then return data end
         end
-        local count=0
-        for _,t in ipairs(c.talents) do
-            if t.spellID and t.rank and t.rank>0 then
-                local steps=order and order[t.spellID]
-                record(t.spellID,steps and #steps or t.rank,t.tree,steps)
-                count=count+(steps and #steps or t.rank)
-            end
-        end
-        if order then
-            for id,steps in pairs(order) do if not data.ids[id] and steps[#steps]==51 then
-                record(id,#steps,c.nextTalent and c.nextTalent.tree,steps) count=count+#steps
-            end end
-            local valid=count==51
-            for _,t in pairs(data.ids) do if not t.order or #t.order~=t.rank then valid=false end end
-            if valid then data.hasOrder=true
-            else for _,t in pairs(data.ids) do t.order=nil end end
-        end
-        return data
+        local data=P.duo(class,spec,5)
+        if data then data.reason="No valid FLB PvP card; Duo levelling endpoint." return data end
+        return unavailable("No PvP card","Choose Level PvP for a Duo route.")
     end
-    if levelling then
-        local fallback=make(lev or card(spec,60),seq,seq and "PvE levelling route" or "PvE goal ranks")
-        if seq and not fallback.hasOrder then fallback.title="PvE goal ranks" end
-        if d.mode==2 and isPvP then
-            local data=make(goal,nil,"PvP goal · route pending")
-            data.adapt=true data.reference=seq data.fallback=fallback
-            data.main=1
-            for i=2,3 do if (goal.points and goal.points[i] or 0)>(goal.points and goal.points[data.main] or 0) then data.main=i end end
-            if not goal.points then
-                local counts={} for _,t in pairs(data.ids) do if t.tree then counts[t.tree]=(counts[t.tree] or 0)+t.rank end end
-                for i=2,3 do if (counts[i] or 0)>(counts[data.main] or 0) then data.main=i end end
-            end
-            return data
-        end
-        if d.mode==2 then fallback.title=fallback.hasOrder and "PvE route · no PvP card" or "PvE ranks · no PvP card" end
-        return fallback
+    if not api or not api.GetBuildCard then
+        return unavailable("FLB unavailable","Enable current Forever Leveling BiS for PvE, Raid and Dungeon.")
     end
-    return make(goal or card(spec,60),nil,isPvP and "PvP level 60 goal" or pvp and "PvE fallback · ranks" or d.mode==4 and "Dungeon goal ranks" or "Raid goal ranks")
+    local result,why
+    if mode==1 then
+        local lev=card(externalSpec,59)
+        if lev and lev.source=="leveling" then
+            local seq=readOrder(externalSpec,lev)
+            if seq then result,why=P.external(class,lev,seq,"FLB · PvE route") end
+        end
+        if not result then
+            local goal=card(externalSpec,60)
+            result,why=P.external(class,goal,nil,"FLB · goal ranks")
+            if result then result.reason="No valid full levelling order; level-60 target only." end
+        end
+    else
+        local goal=card(externalSpec,60)
+        result,why=P.external(class,goal,nil,mode==4 and "FLB · Dungeon ranks" or "FLB · Raid ranks")
+        if result and spec=="ambush" then result.reason="Ambush is a levelling build; this is FLB Subtlety." end
+        if result and mode==4 then
+            local priorities={} local i=0
+            for name in utility[class]:gmatch("[^,]+") do i=i+1 priorities[name]=i end
+            for name,t in pairs(result.names) do if t then t.weight=priorities[name] end end
+        end
+    end
+    return result or unavailable("FLB card invalid",why or "Update Forever Leveling BiS or choose Level PvP.")
 end
 local function caption(v)
     if not v.t.order or d.fmt==3 then
@@ -296,8 +286,9 @@ local function gather(tree)
             local name=sid and C_Spell.GetSpellName(sid)
             if not n or not sid then return end
             local rank=n.currentRank or n.ranksPurchased or 0
-            all[id]={b=b,id=id,spell=sid,name=name,n=n,have=rank}
-            local t=cache.ids[sid] or cache.names[name]
+            local definition=entry and entry.definitionID
+            all[id]={b=b,id=id,spell=sid,def=definition,name=name,n=n,have=rank}
+            local t=P.match(cache,definition)
             if not t then return end
             local order=t.order and t.order[rank+1]
             local can=n.canPurchaseRank and n.isAvailable~=false and n.meetsEdgeRequirements~=false
@@ -314,55 +305,6 @@ local function gather(tree)
     if not next(visited) then visit(tree,5) end
     return nodes,all,cfg
 end
-local function adapt(nodes,all,cfg)
-    local count=0 for _ in pairs(cache.ids) do count=count+1 end
-    if #nodes~=count or #nodes==0 then return end
-    -- Classic-style Forever trees use 5 points per tier. Read every talent
-    -- row, including unselected ones, and refuse to guess if layout differs.
-    local ys,seen={},{}
-    for _,v in pairs(all) do
-        local y=v.n.posY
-        if type(y)~="number" then return end
-        if not seen[y] then seen[y]=true ys[#ys+1]=y end
-    end
-    table.sort(ys)
-    if #ys~=7 then return end
-    local tiers={} for i,y in ipairs(ys) do tiers[y]=(i-1)*5 end
-    local target,byNode,seenSpell={},{},{}
-    for _,v in ipairs(nodes) do
-        local n=v.n
-        if seenSpell[v.t.id] then return end seenSpell[v.t.id]=true
-        local item={id=v.id,spell=v.t.id,tree=v.t.tree,goal=v.t.rank,max=n.maxRanks,need=tiers[n.posY],utility=v.t.weight,requires={},any={}}
-        if not item.need or type(item.max)~="number" or item.max<v.t.rank then return end
-        for _,cond in ipairs(n.conditionIDs or {}) do
-            if not C_Traits.GetConditionInfo then return end
-            local c=C_Traits.GetConditionInfo(cfg,cond)
-            if not c then return end
-            if c.spentAmountRequired then item.need=math.max(item.need,c.spentAmountRequired) end
-            if c.playerLevel then item.minLevel=math.max(item.minLevel or 10,c.playerLevel) end
-            if (c.questID or c.achievementID or c.specSetID) and not c.isMet then return end
-        end
-        target[#target+1]=item byNode[v.id]=item
-    end
-    -- Required edges demand the full prerequisite. For OR edges only
-    -- one prerequisite must be complete. Unknown edge types fail closed.
-    for id,v in pairs(all) do
-        if type(v.n.visibleEdges)~="table" then return end
-        for _,edge in ipairs(v.n.visibleEdges) do
-            local dest=byNode[edge.targetNode]
-            if dest then
-                if edge.type==3 then dest.requires[#dest.requires+1]=id
-                elseif edge.type==2 then dest.any[#dest.any+1]=id
-                elseif edge.type~=0 and edge.type~=nil then return end
-            end
-        end
-    end
-    local order=R.plan(target,51,cache.main,cache.reference)
-    if not order then return end
-    for _,v in ipairs(nodes) do v.t.order=order[v.id] end
-    cache.hasOrder=true cache.title="PvP route · adapted" cache.adapt=nil
-    return true
-end
 local function draw()
     local tree=PlayerSpellsFrame and PlayerSpellsFrame.TalentsFrame or ClassTalentFrame and ClassTalentFrame.TalentsTab
     if d.off or InCombatLockdown() or not tree or not tree:IsVisible() then
@@ -374,25 +316,14 @@ local function draw()
         cache=load(spec) cache.spec=spec cache.mode=d.mode
     end
     local nodes,all,cfg=gather(tree)
-    if cache.adapt and #nodes>0 then
-        local ok,planned=pcall(adapt,nodes,all,cfg)
-        if ok and planned then
-            nodes,all,cfg=gather(tree)
-        else
-            local fallback=cache.fallback
-            if fallback and fallback.hasOrder then
-                fallback.title="PvE fallback route"
-                fallback.spec=spec fallback.mode=d.mode cache=fallback
-            else
-                cache.adapt=nil cache.title="PvP goal ranks"
-            end
-            nodes,all,cfg=gather(tree)
-        end
-    end
+    local verified,validation=P.liveCheck(cache,all,cfg)
+    if cache.reason and not next(cache.defs) then validation=cache.reason end
+    M.audit={spec=spec,mode=modes[d.mode],source=cache.title,status=validation,verified=verified,metadata=M.pvpData.source}
+    if verified~=true then nodes={} end
     set(choose,d.spec) set(activity,d.mode) set(view,d.one and 2 or 1)
-    set(format,cache.hasOrder and d.fmt or 3)
-    format:SetEnabled(cache.hasOrder==true)
-    format:SetAlpha(cache.hasOrder and 1 or .66)
+    set(format,cache.hasOrder and verified==true and d.fmt or 3)
+    format:SetEnabled(cache.hasOrder==true and verified==true)
+    format:SetAlpha(cache.hasOrder and verified==true and 1 or .66)
     panel:Show()
     table.sort(nodes,function(a,b)
         if a.done~=b.done then return not a.done end
@@ -413,13 +344,14 @@ local function draw()
     end
     clear(count+1)
     local v=hover or x
-    source:SetText(cache.title)
+    source:SetText(verified==false and next(cache.defs) and "Tree mismatch" or cache.title)
     local extra=0
     for _,entry in pairs(all or {}) do
-        local target=cache.ids[entry.spell] or cache.names[entry.name]
+        local target=P.match(cache,entry.def)
         extra=extra+math.max(0,entry.have-(target and target.rank or 0))
     end
-    detail:SetText(extra>0 and (extra.." point(s) outside this route • no automatic respec") or cache.hasOrder and "Ranges remain fixed. Hover any talent for the full route." or "Final rank goals only; no verified point order.")
+    detail:SetText(verified~=true and (validation or "Waiting for talent data") or extra>0 and (extra.." off-route point(s) • no automatic respec") or cache.reason or cache.hasOrder and "Ranges stay fixed. Hover a talent for the full route." or "Final rank goals only.")
+
     if v then
         local s,unit=caption(v)
         local prefix
@@ -437,8 +369,11 @@ local function draw()
         end
     else
         color(nextLine,bright)
-        nextLine:SetText(#nodes>0 and "All visible goals complete" or
-            next(cache.ids) and "No matching talents visible" or "Check Forever Leveling BiS")
+        if verified~=true then nextLine:SetText(next(cache.defs) and "Guide waiting for valid talent data" or "No verified build card")
+        elseif #nodes>0 then
+            local total=0 for _ in pairs(cache.defs) do total=total+1 end
+            nextLine:SetText(#nodes==total and "All goals complete" or "Visible goals complete · other nodes hidden")
+        else nextLine:SetText("No matching talents visible") end
     end
 end
 function M.open()
@@ -452,13 +387,23 @@ driver:SetScript("OnEvent",function(_,event)
         DuoTalentsDB=DuoTalentsDB or {}
         d=DuoTalentsDB
         if not specs[class][d.spec] then d.spec=defaults[class] end
-        if not modes[d.mode] then d.mode=UnitLevel("player")<60 and 1 or 3 end
+        if not modes[d.mode] then
+            local flb=ForeverLevelingBiS_API and ForeverLevelingBiS_API.GetBuildCard
+            d.mode=UnitLevel("player")<60 and (flb and 1 or 2) or (flb and 3 or 5)
+        end
         if not formats[d.fmt] then d.fmt=1 end
         for i,k in ipairs(specs[class]) do choose.values[i]=specName(k) end
         position()
         SLASH_DUOTALENTS1="/duotalents"
         SlashCmdList.DUOTALENTS=function(s)
-            if s=="off" then d.off=true panel:Hide()
+            if s=="audit" or s=="debug" then
+                local a=M.audit
+                print("Duo Talents 1.3.0 beta 1 | Forever metadata "..M.pvpData.date)
+                print("WoWSims Forever: https://github.com/wowsims/forever")
+                print("Tree commit "..M.pvpData.source)
+                if a then print(a.spec,a.mode,a.source,a.status or "Unknown") else print("Open Talents to validate your current tree.") end
+                if M.lastError then print(M.lastError) end
+            elseif s=="off" then d.off=true panel:Hide()
             elseif s=="reset" then d.x=nil d.y=nil position() M.open()
             else M.open() end
         end
@@ -468,7 +413,7 @@ driver:SetScript("OnEvent",function(_,event)
             dismiss()
         end
         return
-    elseif event=="PLAYER_LEVEL_UP" or event=="PLAYER_TALENT_UPDATE" then cache=nil end
+    elseif event=="PLAYER_LEVEL_UP" or event=="PLAYER_TALENT_UPDATE" or event=="ADDON_LOADED" then cache=nil end
     elapsed=1
 end)
 driver:SetScript("OnUpdate",function(_,dt)
@@ -482,6 +427,6 @@ driver:SetScript("OnUpdate",function(_,dt)
         nextLine:SetText("Could not read this talent tree")
     end
 end)
-for _,e in ipairs({"PLAYER_LOGIN","PLAYER_TALENT_UPDATE","PLAYER_LEVEL_UP","GLOBAL_MOUSE_DOWN"}) do
+for _,e in ipairs({"PLAYER_LOGIN","PLAYER_TALENT_UPDATE","PLAYER_LEVEL_UP","GLOBAL_MOUSE_DOWN","ADDON_LOADED"}) do
     pcall(driver.RegisterEvent,driver,e)
 end
